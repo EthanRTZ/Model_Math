@@ -1,0 +1,34 @@
+plus grande pulsation ω1 = 0.39094, donc seuil prédit η* = 1/ω1 = 2.5579
+
+=== Facteur de croissance par pas, au voisinage de l'équilibre ===
+parties réelles des valeurs propres : au plus 3e-17 (imaginaires pures)
+η/η*  | naïf prédit  mesuré | anticipé prédit  mesuré
+ 0.25 | 1.0308       1.0308  | 0.9703           0.9698
+ 0.50 | 1.1180       1.1177  | 0.9014           0.9004
+ 0.75 | 1.2500       1.2499  | 0.8683           0.8680
+ 1.00 | 1.4142       1.4143  | 1.0000           1.0000
+ 1.10 | 1.4866       1.4852  | 1.1199           1.1189
+
+=== Le seuil, mesuré sur le jeu complet (171 combinaisons, non linéaire) ===
+seuil mesuré par dichotomie : entre 2.5559 et 2.5584 | prédit 2.5579 | écart 0.0%
+
+=== Au-delà du seuil : ni convergence, ni explosion ===
+η/η*  | exposant de Lyapunov (2 directions de départ)
+ 0.80 | -0.0015  -0.0014
+ 0.95 | -0.0016  -0.0014
+ 1.02 | -0.0011  -0.0011
+ 1.05 | -0.0012  -0.0013
+ 1.08 | -0.0014  -0.0000
+ 1.12 | +0.0333  +0.0345
+ 1.16 | +0.0765  +0.0786
+ 1.20 | +0.1115  +0.1110
+ 1.30 | +0.1739  +0.1747
+ 1.40 | +0.2005  +0.2004
+ 1.60 | +0.2399  +0.2410
+ 1.80 | +0.2781  +0.2784
+ 2.00 | +0.2783  +0.2777
+η = 0.95 η* : exploitabilité finale 0.0001, de la moyenne dans le temps 0.0000
+η = 1.05 η* : exploitabilité finale 0.2012, de la moyenne dans le temps 0.0062
+η = 1.30 η* : exploitabilité finale 0.4771, de la moyenne dans le temps 0.0287
+[figure 4_bifurcation.png]
+[figure 4_trajectoires.png]

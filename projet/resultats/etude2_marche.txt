@@ -1,0 +1,21 @@
+
+=== Trois calculs indépendants de la même distribution ===
+lignes stochastiques : True
+écart maximal avec networkx : 6.2e-14
+simulation de 200000 joueurs : écart type 1.9e-04, bruit d'échantillonnage attendu 1.7e-04
+
+=== Le classement ===
+les plus jouées : Eau/Sol 1.08%, Sol/Vol 1.03%, Feu/Sol 1.02%, Sol/Acier 0.91%, Plante/Sol 0.90%, Sol/Fée 0.86%
+une population uniforme donnerait 0.58% à chacune
+corrélation de rang avec le gain moyen : 0.63
+
+=== Température : copier n'importe quel vainqueur, ou seulement le pire ennemi ===
+  T   | |λ2|  | prédit d|λ2| | mesuré | perplexité | exploitabilité | favorite
+ 3.00 | 0.458 | 0.389        | 0.390  |  164.4     | 0.421          | Eau/Sol 1.0%
+ 1.00 | 0.480 | 0.408        | 0.407  |  163.6     | 0.420          | Eau/Sol 1.1%
+ 0.30 | 0.524 | 0.445        | 0.449  |  160.6     | 0.447          | Eau/Sol 1.1%
+ 0.10 | 0.582 | 0.494        | 0.489  |  147.5     | 0.545          | Feu/Acier 1.7%
+ 0.03 | 0.774 | 0.658        | 0.646  |  112.2     | 0.583          | Feu/Acier 3.5%
+ 0.01 | 0.861 | 0.732        | 0.732  |   96.8     | 0.585          | Feu/Acier 4.8%
+équilibre de Nash, pour comparaison : perplexité 15.7, exploitabilité 0
+[figure 2_convergence.png]

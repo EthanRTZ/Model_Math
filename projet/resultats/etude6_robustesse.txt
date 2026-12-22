@@ -1,0 +1,13 @@
+
+=== Hiérarchie, imitation et équilibre ===
+jeu                 | vainqueur prédit par la force | par 1 plan | exploitabilité de l'imitation | types absents de l'équilibre
+gen2-5   difference |                           63% |        76% |                          0.41 | Normal
+gen2-5   log        |                           64% |        77% |                          0.53 | Poison, Insecte
+gen6+    difference |                           62% |        76% |                          0.42 | Normal, Insecte
+gen6+    log        |                           63% |        77% |                          0.52 | aucun
+
+=== Seuil de pas : prédit par 1/ω1, mesuré par dichotomie ===
+gen2-5   difference | unique : True | prédit 2.7028 | mesuré entre 2.7007 et 2.7033
+gen2-5   log        | unique : True | prédit 1.9776 | mesuré entre 1.9760 et 1.9780
+gen6+    difference | unique : True | prédit 2.5579 | mesuré entre 2.5559 et 2.5584
+gen6+    log        | unique : True | prédit 1.9668 | mesuré entre 1.9652 et 1.9671
