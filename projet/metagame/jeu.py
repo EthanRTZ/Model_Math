@@ -1,14 +1,15 @@
 """Du tableau des types au jeu à somme nulle entre combinaisons de types."""
 
-from itertools import combinations
-
 import numpy as np
 
 
 def combinaisons(nombre_de_types):
-    """Toutes les identités possibles d'un Pokémon : un type seul, ou deux types."""
-    simples = [(i,) for i in range(nombre_de_types)]
-    return simples + list(combinations(range(nombre_de_types), 2))
+    """Toutes les identités possibles d'un Pokémon : un type seul, puis deux types."""
+    liste = [(i,) for i in range(nombre_de_types)]
+    for i in range(nombre_de_types):
+        for j in range(i + 1, nombre_de_types):
+            liste.append((i, j))
+    return liste
 
 
 def nommer(noms, combinaison):
@@ -16,14 +17,22 @@ def nommer(noms, combinaison):
 
 
 def matrice_des_degats(efficacite):
-    """D[i, j] : meilleur multiplicateur que la combinaison i inflige à la combinaison j.
-
-    Les faiblesses d'un double type se multiplient ; l'attaquant choisit la
-    meilleure attaque parmi celles de ses propres types.
-    """
+    """D[i, j] : meilleur multiplicateur que la combinaison i inflige à la combinaison j."""
     combos = combinaisons(len(efficacite))
-    subi = np.column_stack([efficacite[:, list(c)].prod(axis=1) for c in combos])
-    return np.vstack([subi[list(c)].max(axis=0) for c in combos])
+
+    # subi[a, j] : multiplicateur de l'attaque a sur la combinaison j.
+    # Pour un double type, les deux multiplicateurs se multiplient.
+    subi = np.ones((len(efficacite), len(combos)))
+    for j, defenseur in enumerate(combos):
+        for t in defenseur:
+            subi[:, j] *= efficacite[:, t]
+
+    # L'attaquant choisit la meilleure attaque parmi celles de ses propres types.
+    degats = np.zeros((len(combos), len(combos)))
+    for i, attaquant in enumerate(combos):
+        for t in attaquant:
+            degats[i] = np.maximum(degats[i], subi[t])
+    return degats
 
 
 def matrice_de_gain(efficacite, regle="difference"):
@@ -35,6 +44,4 @@ def matrice_de_gain(efficacite, regle="difference"):
     degats = matrice_des_degats(efficacite)
     if regle == "log":
         degats = np.log2(np.maximum(degats, 1 / 8))
-    elif regle != "difference":
-        raise ValueError(f"règle inconnue : {regle}")
     return degats - degats.T

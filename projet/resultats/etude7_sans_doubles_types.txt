@@ -2,9 +2,9 @@
 === Les deux jeux côte à côte ===
 jeu                           | choix | hiérarchie | au hasard | joués | variété | variété/choix | unique
 avec doubles types difference |   171 |       6.7% |      1.2% |    19 |    15.7 |            9% | True
-types simples      difference |    18 |       3.5% |     10.7% |    13 |    11.7 |           65% | True
+types simples      difference |    18 |       3.5% |     11.4% |    13 |    11.7 |           65% | True
 avec doubles types log        |   171 |       9.3% |      1.2% |    27 |    17.4 |           10% | True
-types simples      log        |    18 |       5.8% |     10.9% |    11 |     9.1 |           51% | False
+types simples      log        |    18 |       5.8% |     11.6% |    11 |     9.1 |           51% | False
 
 === Qui joue quoi, sans doubles types ===
   Eau        16.4%
@@ -27,7 +27,7 @@ types simples      log        |    18 |       5.8% |     10.9% |    11 |     9.1
   Psy       perd 0.087 par duel contre l'équilibre, surtout à cause de Spectre (-0.062), Acier (-0.040), Ténèbres (-0.029)
   Insecte   perd 0.123 par duel contre l'équilibre, surtout à cause de Feu (-0.135), Vol (-0.070), Acier (-0.040)
   Roche     perd 0.226 par duel contre l'équilibre, surtout à cause de Eau (-0.164), Sol (-0.130), Acier (-0.119)
-règle log, exclus de tous les équilibres : Normal, Combat, Poison, Psy, Insecte, Ténèbres
+règle log, exclus de tous les équilibres : ['Normal', 'Combat', 'Poison', 'Psy', 'Insecte', 'Ténèbres']
 
 === Répartition des types portés ===
   Eau       avec doubles types   9.7% | sans  16.4%
@@ -50,5 +50,5 @@ règle log, exclus de tous les équilibres : Normal, Combat, Poison, Psy, Insect
   Ténèbres  avec doubles types   5.0% | sans   1.5%
 
 === Le seuil de pas reste-t-il prévisible ? ===
-prédit 2.2570 | mesuré entre 2.2552 et 2.2574
+prédit 2.2570 | mesuré entre 2.2568 et 2.2598
 [figure 7_sans_doubles_types.png]

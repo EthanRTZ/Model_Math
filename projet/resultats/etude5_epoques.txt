@@ -1,29 +1,40 @@
 
 === Trois époques, deux façons de compter un duel ===
-époque   règle       | combinaisons | hiérarchie | variété | variété/nombre | équilibre unique
-gen1     difference  |          120 |       7.5% |    7.94 |           6.6% | False
-gen2-5   difference  |          153 |       7.4% |   13.53 |           8.8% | True
-gen6+    difference  |          171 |       6.7% |   15.71 |           9.2% | True
-gen1     log         |          120 |      10.2% |    9.74 |           8.1% | False
-gen2-5   log         |          153 |      10.2% |   17.07 |          11.2% | True
-gen6+    log         |          171 |       9.3% |   17.38 |          10.2% | True
+gen1     difference  : 120 combinaisons, hiérarchie 7.5%
+    plusieurs équilibres ; combinaisons que rien ne bat : ['Eau/Dragon']
+gen2-5   difference  : 153 combinaisons, hiérarchie 7.4%
+    équilibre unique, variété 13.53
+gen6+    difference  : 171 combinaisons, hiérarchie 6.7%
+    équilibre unique, variété 15.71
+gen1     log         : 120 combinaisons, hiérarchie 10.2%
+    plusieurs équilibres ; combinaisons que rien ne bat : ['Eau/Dragon']
+gen2-5   log         : 153 combinaisons, hiérarchie 10.2%
+    équilibre unique, variété 17.07
+gen6+    log         : 171 combinaisons, hiérarchie 9.3%
+    équilibre unique, variété 17.38
 
 === Génération 6 : la Fée, ou l'affaiblissement de l'Acier ? ===
-difference  : avant (gen 2-5) 13.53, Acier affaibli seul 14.99, Fée seule 15.08, les deux (gen 6+) 15.71
-log         : avant (gen 2-5) 17.07, Acier affaibli seul 15.29, Fée seule 14.77, les deux (gen 6+) 17.38
+difference  avant (gen 2-5)      variété 13.53
+difference  Acier affaibli seul  variété 14.99
+difference  Fée seule            variété 15.08
+difference  les deux (gen 6+)    variété 15.71
+log         avant (gen 2-5)      variété 17.07
+log         Acier affaibli seul  variété 15.29
+log         Fée seule            variété 14.77
+log         les deux (gen 6+)    variété 17.38
 
 === Changer une seule case de la table actuelle ===
-972 modifications essayées, variété actuelle 15.71
-40% l'augmentent, 35% la réduisent
-meilleures :
+972 modifications essayées, dont 18 écartées (plusieurs équilibres), variété actuelle 15.71
+40% l'augmentent, 34% la réduisent
+meilleures (nan : plusieurs équilibres) :
   Sol -> Normal : x1 devient x0   variété 20.47   (règle log : 19.00 contre 17.38)
   Vol -> Poison : x1 devient x0   variété 20.15   (règle log : 17.02 contre 17.38)
   Sol -> Feu : x2 devient x1   variété 20.10   (règle log : 16.59 contre 17.38)
   Sol -> Glace : x1 devient x0   variété 19.96   (règle log : 18.94 contre 17.38)
   Normal -> Acier : x0.5 devient x2   variété 19.89   (règle log : 16.99 contre 17.38)
   Insecte -> Feu : x0.5 devient x2   variété 19.82   (règle log : 18.29 contre 17.38)
-pires :
-  Plante -> Sol : x2 devient x0.5   variété 6.82   (règle log : 11.25 contre 17.38)
-  Plante -> Sol : x2 devient x0   variété 5.99   (règle log : 9.94 contre 17.38)
+pires (nan : plusieurs équilibres) :
+  Plante -> Eau : x2 devient x0.5   variété 7.61   (règle log : 11.17 contre 17.38)
+  Plante -> Sol : x2 devient x0   variété 5.99   (règle log : nan contre 17.38)
   Plante -> Eau : x2 devient x0   variété 5.99   (règle log : 10.42 contre 17.38)
 [figure 5_epoques.png]

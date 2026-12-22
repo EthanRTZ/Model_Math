@@ -1,7 +1,7 @@
 
 === SVD à la main contre numpy ===
-k=6 : écart relatif maximal 1.3e-15 en 42 itérations | même espace depuis un autre départ : True
-k=7 : écart relatif maximal 1.7e-13 en 40 itérations | même espace depuis un autre départ : False
+k=6 : écart relatif maximal 1.0e-15 | même espace depuis un autre départ : True
+k=7 : écart relatif maximal 9.4e-16 | même espace depuis un autre départ : False
 k=7 coupe une paire : la valeur converge, mais le dernier vecteur dépend du départ
 valeurs singulières : [81.52 81.52 63.61 63.61 52.99 52.99 42.98 42.98] -> toujours par paires
 
@@ -15,7 +15,7 @@ pires gains moyens     : Plante/Ténèbres -0.44, Plante/Psy -0.46, Plante/Drago
   Sol/Fée est pourtant battu par 36 combinaisons sur 170
 
 === Rang effectif ===
-rang algébrique 170 | rang effectif 12 (valeurs au-dessus du maximum obtenu au hasard, 30.9)
+rang algébrique 170 | rang effectif 12 (valeurs au-dessus du maximum obtenu au hasard, 31.0)
 90 % de l'énergie avec k = 13, 99 % avec k = 54
 vainqueur bien prédit : classement par force 62.2%
   SVD de rang  2 : 75.8%   (énergie 33.5%)

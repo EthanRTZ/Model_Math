@@ -155,11 +155,12 @@ titre("Exercice 3.1 : le gradient automatique contre le gradient à la main")
 # Comparer les deux gradients de Rosenbrock en (-1.2, 1).
 def gradient(fonction, point):
     """Une évaluation duale par variable."""
-    point = [float(v) for v in point]
-    return np.array([
-        fonction([Dual(v, float(i == j)) for j, v in enumerate(point)]).derivee
-        for i in range(len(point))
-    ])
+    resultat = []
+    for i in range(len(point)):
+        variables = [Dual(float(v), 0.0) for v in point]
+        variables[i].derivee = 1.0  # on dérive par rapport à la variable i
+        resultat.append(fonction(variables).derivee)
+    return np.array(resultat)
 
 
 def rosenbrock(v):
@@ -241,7 +242,9 @@ def iterations_necessaires(c, pas, inertie, cible=1e-8, maximum=200_000):
     courbures = np.array([1.0, c])
     v = precedent = np.array([1.0, 1.0])
     for numero in range(1, maximum):
-        v, precedent = v - pas * courbures * v + inertie * (v - precedent), v
+        suivant = v - pas * courbures * v + inertie * (v - precedent)
+        precedent = v
+        v = suivant
         if np.linalg.norm(v) < cible:
             return numero
 
@@ -342,24 +345,28 @@ pente = np.polyfit(np.arange(10, 60), np.log(ecarts[10:]), 1)[0]
 print(f"croissance mesurée de l'écart : {pente:.2f} par pas | exposant de Lyapunov : {lyapunov(2.8):.2f}")
 
 
-def pas_superstable(periode, bas, haut):
-    """Pas pour lequel le minimum de l'application appartient au cycle (dichotomie)."""
-    def retour(eta):
-        critique = x = (eta - 1) / (2 * eta)
-        for _ in range(periode):
-            x = (1 - eta) * x + eta * x * x
-        return x - critique
+def retour(eta, periode):
+    """Écart après `periode` pas en partant du minimum de l'application ; nul si le cycle y passe."""
+    critique = (eta - 1) / (2 * eta)
+    x = critique
+    for _ in range(periode):
+        x = (1 - eta) * x + eta * x * x
+    return x - critique
 
-    signe = retour(bas)
+
+def pas_superstable(periode, bas, haut):
+    """Pas pour lequel le cycle passe par ce minimum, trouvé par dichotomie."""
+    signe = retour(bas, periode)
     for _ in range(100):
         milieu = (bas + haut) / 2
-        if retour(milieu) * signe > 0:
+        if retour(milieu, periode) * signe > 0:
             bas = milieu
         else:
             haut = milieu
     return (bas + haut) / 2
 
 
+# Chaque pas est cherché près de l'endroit prévu par le rapport des deux écarts précédents.
 seuils = [1.0, pas_superstable(2, 2.1, 2.4)]
 rapport = 4.0
 for rang in range(2, 9):

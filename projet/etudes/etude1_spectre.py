@@ -4,8 +4,8 @@ import numpy as np
 from commun import BLEU, GRIS, ORANGE, charger, enregistrer, plt, titre
 
 from metagame.spectre import (
-    duels_bien_predits, energie_cumulee, iteration_orthogonale, melanger_les_duels,
-    part_energie, rang_pour_energie, separer_hierarchie, tronquer,
+    duels_bien_predits, energie_cumulee, melanger_les_duels, part_hierarchie,
+    puissance_iteree_par_bloc, separer_hierarchie, tronquer,
 )
 
 noms, G = charger()
@@ -14,19 +14,21 @@ U, S, Vt = np.linalg.svd(G)
 
 titre("SVD à la main contre numpy")
 for k in (6, 7):
-    _, s, vt, tours = iteration_orthogonale(G, k, graine=0)
-    _, _, autre, _ = iteration_orthogonale(G, k, graine=1)
-    print(f"k={k} : écart relatif maximal {np.max(np.abs(s - S[:k]) / S[:k]):.1e} en {tours} itérations"
-          f" | même espace depuis un autre départ : {np.allclose(vt.T @ vt, autre.T @ autre, atol=1e-6)}")
+    valeurs, V = puissance_iteree_par_bloc(G, k, graine=0)
+    _, autre = puissance_iteree_par_bloc(G, k, graine=1)
+    ecart = np.max(np.abs(valeurs - S[:k]) / S[:k])
+    # V Vᵀ est la projection sur l'espace trouvé : égale si et seulement si l'espace est le même.
+    meme_espace = np.allclose(V @ V.T, autre @ autre.T, atol=1e-6)
+    print(f"k={k} : écart relatif maximal {ecart:.1e} | même espace depuis un autre départ : {meme_espace}")
 print("k=7 coupe une paire : la valeur converge, mais le dernier vecteur dépend du départ")
 print("valeurs singulières :", S[:8].round(2), "-> toujours par paires")
 
 titre("Hiérarchie contre cycles")
-force, H, C = separer_hierarchie(G)
-part = part_energie(H, G)
-print(f"hiérarchie {part:.1%} de l'énergie, cycles {part_energie(C, G):.1%}")
+force, H, _ = separer_hierarchie(G)
+part = part_hierarchie(G)
+print(f"hiérarchie {part:.1%} de l'énergie, cycles {1 - part:.1%}")
 nuls = [melanger_les_duels(G, graine) for graine in range(100)]
-parts_nulles = [part_energie(separer_hierarchie(M)[1], M) for M in nuls]
+parts_nulles = [part_hierarchie(M) for M in nuls]
 print(f"si les duels étaient tirés au hasard : {np.mean(parts_nulles):.1%} (max sur 100 : {np.max(parts_nulles):.1%})")
 ordre = np.argsort(-force)
 print("meilleurs gains moyens :", ", ".join(f"{noms[i]} {force[i]:+.2f}" for i in ordre[:5]))
@@ -39,12 +41,13 @@ spectres_nuls = np.array([np.linalg.svd(M, compute_uv=False) for M in nuls])
 bord = spectres_nuls[:, 0].max()
 print(f"rang algébrique {np.linalg.matrix_rank(G)} | rang effectif {np.sum(S > bord)}"
       f" (valeurs au-dessus du maximum obtenu au hasard, {bord:.1f})")
-print(f"90 % de l'énergie avec k = {rang_pour_energie(S, 0.9)}, 99 % avec k = {rang_pour_energie(S, 0.99)}")
+energie = energie_cumulee(S)
+print(f"90 % de l'énergie avec k = {np.sum(energie < 0.9) + 1}, 99 % avec k = {np.sum(energie < 0.99) + 1}")
 print("vainqueur bien prédit : classement par force "
       f"{duels_bien_predits(H, G):.1%}")
 for k in (2, 4, 8, 14, 20):
     print(f"  SVD de rang {k:2d} : {duels_bien_predits(tronquer(U, S, Vt, k), G):.1%}"
-          f"   (énergie {energie_cumulee(S)[k - 1]:.1%})")
+          f"   (énergie {energie[k - 1]:.1%})")
 
 figure, ax = plt.subplots(figsize=(8, 4.2))
 rangs = np.arange(1, 41)

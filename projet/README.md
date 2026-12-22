@@ -2,16 +2,16 @@
 
 Dans Pokémon, chaque attaque a un type (Feu, Eau...) et une table dit si elle est efficace contre le type d'en face. Tous les joueurs débattent du « meilleur type ». Ce projet prend la question au sérieux : **la table des types est une matrice, donc on peut la décomposer, y faire marcher des joueurs au hasard, et les faire apprendre.**
 
-**Réponse courte : non.** Une hiérarchie des types n'explique que 7 % du jeu ; le reste est un enchevêtrement de cycles. L'équilibre mélange 19 combinaisons de types. Et une population qui apprend trop vite ne le trouve jamais : elle devient chaotique, au-delà d'un pas qu'on peut calculer à l'avance.
+**Réponse courte : non.** Une hiérarchie des types n'explique que 7 % du jeu ; le reste est un enchevêtrement de cycles. L'équilibre mélange 19 combinaisons de types (mais en génération 1, il y avait bien un choix imbattable). Et une population qui apprend trop vite ne le trouve jamais : elle devient chaotique, au-delà d'un pas qu'on peut calculer à l'avance.
 
 ## Lancer
 
 Après l'installation décrite dans le [README principal](../README.md) :
 
 ```
-python projet/lancer_tout.py              les sept études, environ 40 s
+python projet/lancer_tout.py              les sept études, environ 30 s
 python projet/etudes/etude4_chaos.py      une seule étude
-python -m pytest projet/tests             les 29 tests, quelques secondes
+python -m pytest projet/tests             les 36 tests, quelques secondes
 ```
 
 Les nombres cités ci-dessous sont dans [`resultats/`](resultats), les images dans [`figures/`](figures). Aucun téléchargement n'est nécessaire.
@@ -23,11 +23,11 @@ Un Pokémon a un ou deux types, soit 171 combinaisons avec les 18 types actuels.
 | Module | Rôle | Séance |
 |---|---|---|
 | `metagame/types.py`, `jeu.py` | table des types à trois époques, matrice `G` | |
-| `metagame/spectre.py` | SVD par itération orthogonale, hiérarchie et cycles | TP1 |
+| `metagame/spectre.py` | valeurs singulières à la main, hiérarchie et cycles | TP1 |
 | `metagame/marche.py` | matrice de transition, PageRank, perplexité, simulation | TP2 |
 | `metagame/duaux.py` | nombres duaux vectoriels | TP3 |
 | `metagame/dynamique.py` | apprentissage, seuil de pas, exposant de Lyapunov | TP3 |
-| `metagame/equilibre.py` | équilibre exact, unicité, descente de gradient | TP3 |
+| `metagame/equilibre.py` | équilibre exact, unicité, pertes à minimiser | TP3 |
 
 ## Étude 1. Des types forts, ou des cycles ?
 
@@ -51,7 +51,7 @@ Le rang algébrique est 170 ; le rang *effectif*, celui qui dépasse ce que donn
 
 Un joueur battu adopte une combinaison qui le bat ; une fois sur sept environ, il change au hasard. C'est exactement PageRank, où « citer » veut dire « perdre contre ».
 
-Trois calculs indépendants concordent : le nôtre, networkx (écart 6e-14), et une simulation de 200 000 joueurs (écart égal au bruit d'échantillonnage).
+Trois calculs indépendants concordent : le nôtre, networkx (écart 6e-14), et un joueur simulé pendant 200 000 tours (écart égal au bruit d'échantillonnage).
 
 La population reste très étalée : même la favorite, Eau/Sol, ne dépasse pas 1,1 %. La *température* du TP2 change cela. Quand chacun ne copie plus que son pire ennemi, la variété tombe de 164 à 97 combinaisons effectives, et la convergence ralentit comme le prédit la deuxième valeur propre.
 
@@ -70,7 +70,7 @@ L'équilibre de Nash est la population contre laquelle aucune combinaison ne gag
 
 On cherche aussi cet équilibre par descente, avec des gradients calculés par nos nombres duaux (exacts à 5e-16 près, contre 6e-9 pour les différences finies).
 
-**Ce qui n'a pas marché.** L'idée naturelle, `p = softmax(theta)`, plafonne. Avec le même optimiseur et le même budget, `p = theta² / somme(theta²)` donne une erreur 20 à 240 fois plus faible selon le départ. L'explication : 152 combinaisons sur 171 doivent avoir une part *nulle*. Softmax ne l'atteint qu'à l'infini, et son gradient s'éteint en chemin ; le carré l'atteint en zéro.
+**Ce qui n'a pas marché.** L'idée naturelle, `p = softmax(theta)`, plafonne. Avec le même optimiseur, 1000 appels et 10 départs différents, `p = theta² / somme(theta²)` donne une erreur médiane environ 230 fois plus faible (2,1e-5 contre 4,9e-3), et son pire départ bat le meilleur de softmax. L'explication : 152 combinaisons sur 171 doivent avoir une part *nulle*. Softmax ne l'atteint qu'à l'infini, et son gradient s'éteint en chemin ; le carré l'atteint en zéro.
 
 ## Étude 4. Le pas au-delà duquel on n'apprend plus
 
@@ -86,13 +86,13 @@ Au TP3, la courbure est positive et le seuil est `η < 2/L`. Ici il n'y a pas de
 | naïf | `√(1 + η²ω²)` | toujours > 1 : **aucun pas ne convient** |
 | anticipé | `√((1 - η²ω²)² + η²ω²)` | < 1 si et seulement si `η < 1/ω` |
 
-Le seuil est donc `η* = 1/ω₁`, où `ω₁` est la plus grande valeur singulière de `G` pondérée par l'équilibre.
+Le seuil est donc `η* = 1/ω₁`, où `±iω₁` est la plus grande valeur propre de `G (diag(p) - p pᵀ)`, qui décrit le jeu tout près de l'équilibre `p`.
 
-**Prédit : 2,5579. Mesuré sur le jeu complet, non linéaire : entre 2,5559 et 2,5584.**
+**Prédit : 2,5579. Mesuré sur le jeu complet, non linéaire : entre 2,5557 et 2,5586.** La dichotomie part de l'intervalle [1 ; 4], sans utiliser la prédiction.
 
 ![Bifurcation](figures/4_bifurcation.png)
 
-Au-delà, rien n'explose. La population tourne d'abord autour de l'équilibre de façon régulière, puis devient chaotique entre 1,08 et 1,12 η\*. La route diffère de celle du TP3 : pas de doublements de période, mais une rotation qui s'élargit puis se brise, comme on peut s'y attendre avec des valeurs propres complexes. L'exposant de Lyapunov est calculé avec les nombres duaux, qui donnent la dérivée exacte le long de la trajectoire.
+Au-delà, rien n'explose. La population tourne d'abord autour de l'équilibre de façon régulière, puis devient chaotique entre 1,08 et 1,12 η\*. La route diffère de celle du TP3 : pas de doublements de période, mais une rotation qui s'élargit puis se brise, comme on peut s'y attendre avec des valeurs propres complexes. L'exposant de Lyapunov se mesure en suivant deux populations distantes de 1e-8 et en notant de combien elles s'écartent à chaque pas.
 
 **Une erreur instructive.** La première mesure du seuil donnait 3,30 au lieu de 2,56, et la deuxième 2,85. La prédiction était juste, c'est le détecteur qui était faux : il comparait l'agitation finale à celle du milieu du trajet, puis à celle des 300 premiers pas. Or, au-dessus du seuil, elle a déjà saturé à ces moments-là et ne « croît » plus. Il faut comparer aux 10 premiers pas. Le code tournait et affichait des nombres plausibles ; seul le désaccord avec la théorie l'a trahi.
 
@@ -104,13 +104,15 @@ La table a changé en générations 2 et 6. On mesure la variété à l'équilib
 
 | | gen 1 | gen 2-5 | gen 6+ |
 |---|---|---|---|
-| variété, gain par différence | 7,9 | 13,5 | 15,7 |
-| variété, gain par logarithme | 9,7 | 17,1 | 17,4 |
+| gain par différence | 1 choix suffit | 13,5 | 15,7 |
+| gain par logarithme | 1 choix suffit | 17,1 | 17,4 |
 
-La variété augmente à chaque refonte, et surtout à la première. On a aussi essayé les 972 façons de changer une seule case de la table actuelle.
+**En génération 1, un meilleur choix existait : Eau/Dragon.** Aucune combinaison ne le bat, donc le jouer seul est déjà un équilibre. Il en existe d'autres, mais rien n'oblige à varier. Depuis la génération 2, plus rien n'est imbattable, et l'équilibre, unique, oblige à mélanger. La refonte de la génération 6 ajoute encore un peu de variété.
+
+On a aussi essayé les 972 façons de changer une seule case de la table actuelle (18 sont écartées, car elles créent plusieurs équilibres et la variété n'y est plus définie).
 
 - La plus favorable rendrait Normal insensible à Sol : la variété passe à 20,5.
-- Les pires suppriment l'avantage de Plante sur Sol ou sur Eau : elle tombe à 6,0.
+- Les pires rendent Sol ou Eau insensible à Plante : elle tombe à 6,0.
 
 ## Étude 7. Et si les doubles types n'existaient pas ?
 
@@ -120,11 +122,11 @@ On garde la même table, mais chaque Pokémon n'a plus qu'un type : 18 choix au 
 
 - **Il n'y a toujours pas de meilleur type.** L'équilibre mélange 13 types sur 18, Eau en tête avec 16 %.
 - **Cinq types disparaissent** : Normal, Combat, Psy, Insecte et Roche. Trois d'entre eux ne doivent leur place dans le vrai jeu qu'à un partenaire : Combat/Psy et Plante/Roche. Normal, lui, ne bat aucun type ; parmi les types encore joués, seul Acier le bat, et cela suffit à l'exclure.
-- **Ce sont les doubles types qui créent la hiérarchie.** Avec eux, elle pèse cinq fois plus que dans des duels tirés au hasard (6,7 % contre 1,2 %). Sans eux, trois fois moins (3,5 % contre 10,7 %) : la table de base est plus proche d'un pur pierre-feuille-ciseaux que le hasard ne le serait.
+- **Ce sont les doubles types qui créent la hiérarchie.** Avec eux, elle pèse cinq fois plus que dans des duels tirés au hasard (6,7 % contre 1,2 %). Sans eux, trois fois moins (3,5 % contre 11,4 %) : la table de base est plus proche d'un pur pierre-feuille-ciseaux que le hasard ne le serait.
 
 Le piège ici était de comparer directement 6,7 % et 3,5 %. Le hasard seul donne environ 2/n de hiérarchie pour n choix, donc beaucoup plus dans un petit jeu ; chaque part doit être lue face à son propre hasard.
 
-Le seuil de pas reste prévisible : 2,2570 prédit, entre 2,2552 et 2,2574 mesuré.
+Le seuil de pas reste prévisible : 2,2570 prédit, entre 2,2568 et 2,2598 mesuré.
 
 ## Ce qui résiste, et ce qui ne résiste pas
 
@@ -133,11 +135,12 @@ Le choix `G = D - Dᵀ` est arbitraire. Les conclusions principales ont donc ét
 | Conclusion | Tient avec l'autre règle ? |
 |---|---|
 | la hiérarchie pèse peu | oui : 9 % au lieu de 7 % |
-| le seuil `1/ω₁` est exact | oui : la mesure encadre la prédiction dans les 4 cas testés (2 règles, gen 2-5 et gen 6+) |
+| le seuil `1/ω₁` est exact | oui : la mesure tombe à moins de 0,1 % de la prédiction dans les 4 cas testés (2 règles, gen 2-5 et gen 6+) |
 | imiter le vainqueur ne mène pas à l'équilibre | oui : la population reste battable de 0,41 à 0,53 |
-| la variété augmente à chaque refonte | oui, mais presque plus en génération 6 |
+| Eau/Dragon est imbattable en génération 1, et plus rien ne l'est ensuite | oui |
+| la génération 6 augmente la variété | oui, mais à peine |
 | les pires modifications sont celles qui affaiblissent Plante | oui |
-| les doubles types créent la hiérarchie | oui : 9,3 % contre 1,2 % au hasard avec eux, 5,8 % contre 10,9 % sans eux |
+| les doubles types créent la hiérarchie | oui : 9,3 % contre 1,2 % au hasard avec eux, 5,8 % contre 11,6 % sans eux |
 | sans doubles types, cinq types disparaissent | **en partie** : oui pour Normal, Combat, Psy et Insecte ; pas forcément pour Roche, et Poison et Ténèbres s'y ajoutent |
 | Normal et Insecte sont absents de l'équilibre | **non** : avec les logarithmes, les 18 types y figurent |
 | la Fée seule, ou l'affaiblissement de l'Acier seul, augmente la variété | **non** : elle la réduit, seule leur combinaison l'augmente |
@@ -147,7 +150,6 @@ Autres limites :
 
 - Le modèle ignore statistiques, talents, attaques hors type et équipes de six. Il parle de la *table des types*, pas du jeu compétitif réel.
 - Les 171 combinaisons sont supposées disponibles à parts égales, même celles qu'aucun Pokémon ne porte.
-- En génération 1, l'équilibre n'est pas unique ; on retient le plus varié.
 - Le seuil `η*` décrit le voisinage de l'équilibre. Il ne dit pas combien de temps il faut pour y arriver de loin.
 
 ## Sources

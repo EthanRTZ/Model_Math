@@ -2,7 +2,7 @@
 === Trois calculs indépendants de la même distribution ===
 lignes stochastiques : True
 écart maximal avec networkx : 6.2e-14
-simulation de 200000 joueurs : écart type 1.9e-04, bruit d'échantillonnage attendu 1.7e-04
+un joueur suivi pendant 200000 tours : écart type 1.7e-04, bruit d'échantillonnage attendu 1.7e-04
 
 === Le classement ===
 les plus jouées : Eau/Sol 1.08%, Sol/Vol 1.03%, Feu/Sol 1.02%, Sol/Acier 0.91%, Plante/Sol 0.90%, Sol/Fée 0.86%

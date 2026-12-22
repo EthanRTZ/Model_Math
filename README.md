@@ -39,7 +39,7 @@ pip install -r requirements.txt
 ```
 
 - Lancer un TP : `python tp/tp1_matrice_svd.py` (quelques secondes)
-- Lancer le projet : `python projet/lancer_tout.py` (environ 40 secondes)
+- Lancer le projet : `python projet/lancer_tout.py` (environ 30 secondes)
 - Lancer les tests : `python -m pytest projet/tests`
 
 ## Usage de l'intelligence artificielle

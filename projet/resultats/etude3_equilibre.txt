@@ -22,20 +22,16 @@ exploitabilité 5.4e-16, unique : True, 19 combinaisons jouées sur 171
   Sol/Fée              0.3%   gain moyen +0.42
 types absents de l'équilibre : ['Normal', 'Insecte']
 
-=== Gradient par nombres duaux : contrôle et coût ===
-écart relatif au gradient dérivé à la main : 4.7e-16
+=== Contrôle du gradient calculé par nombres duaux ===
+écart relatif au gradient dérivé à la main : 4.3e-16
 écart relatif des différences finies centrées : 5.8e-09
-un gradient dual coûte 21 évaluations simples (pour 171 variables)
 
-=== Quatre chemins vers l'équilibre ===
-méthode                                       appels  exploitabilité  distance à p*
-L-BFGS + duaux, softmax(theta), départ 1        3001         1.1e-03        2.7e-01
-L-BFGS + duaux, theta²/somme, départ 1          3001         4.6e-06        3.8e-03
-L-BFGS + duaux, softmax(theta), départ 2        3001         6.1e-04        7.0e-02
-L-BFGS + duaux, theta²/somme, départ 2          3001         3.6e-06        1.9e-03
-L-BFGS + duaux, softmax(theta), départ 3        3001         5.0e-05        9.9e-03
-L-BFGS + duaux, theta²/somme, départ 3          3001         2.3e-06        9.1e-04
-apprentissage naïf, dernière population        20000         4.3e-01        7.9e-01
-apprentissage naïf, moyenne dans le temps      20000         4.5e-03        7.2e-02
-apprentissage anticipé, dernière population    40000         1.8e-04        8.1e-03
+=== Descente de gradient : softmax ou carré ? (10 départs, 1000 appels) ===
+softmax(theta)  exploitabilité : médiane 4.9e-03, de 6.9e-04 à 1.5e-02
+theta²/somme    exploitabilité : médiane 2.1e-05, de 1.4e-05 à 3.1e-05
+
+=== Apprentissage pas à pas (20 000 tours) ===
+naïf, dernière population       exploitabilité 1.2e+00, distance à l'équilibre 1.0e+00
+naïf, moyenne dans le temps     exploitabilité 5.1e-03, distance à l'équilibre 6.6e-02
+anticipé, dernière population   exploitabilité 4.3e-04, distance à l'équilibre 6.8e-03
 [figure 3_equilibre.png]

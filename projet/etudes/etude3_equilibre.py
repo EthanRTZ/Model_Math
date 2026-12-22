@@ -1,79 +1,84 @@
 """Étude 3 (TP3). Atteindre l'équilibre : référence, duaux, et l'échec du softmax."""
 
-import time
-
 import numpy as np
-from commun import BLEU, charger, enregistrer, plt, titre
+from commun import BLEU, charger, enregistrer, plt, titre, types_joues
 from scipy.optimize import minimize
 
-from metagame.duaux import gradient
-from metagame.dynamique import pas_anticipe, pas_naif, pulsations, softmax, suivre
+from metagame.duaux import evaluer, gradient
+from metagame.dynamique import pas_anticipe, pas_naif, pulsation_maximale, softmax, suivre
 from metagame.equilibre import (
-    equilibre_exact, est_unique, exploitabilite, perte, perte_carree,
+    equilibre_exact, est_unique, exploitabilite, perte_carree, perte_softmax,
 )
 
 noms, G = charger()
 n = len(G)
 p = equilibre_exact(G)
+nombre_joue = np.sum(p > 0)
 
 titre("L'équilibre exact (programmation linéaire)")
-print(f"exploitabilité {exploitabilite(G, p):.1e}, unique : {est_unique(G, p)}, {np.sum(p > 0)} combinaisons jouées sur {n}")
-for i in np.argsort(-p)[: np.sum(p > 0)]:
+print(f"exploitabilité {exploitabilite(G, p):.1e}, unique : {est_unique(G, p)}, {nombre_joue} combinaisons jouées sur {n}")
+for i in np.argsort(-p)[:nombre_joue]:
     print(f"  {noms[i]:18s} {p[i]:6.1%}   gain moyen {G[i].mean():+.2f}")
-absents = [t for t in noms[:18] if not any(p[i] > 0 and t in noms[i].split("/") for i in range(n))]
-print("types absents de l'équilibre :", absents)
+print("types absents de l'équilibre :", [t for t in noms[:18] if t not in types_joues(noms, p)])
 
-titre("Gradient par nombres duaux : contrôle et coût")
+titre("Contrôle du gradient calculé par nombres duaux")
 theta = np.random.default_rng(0).normal(size=n)
-fonction = perte(G)
-_, automatique = gradient(fonction, theta)
+_, automatique = gradient(theta, perte_softmax, G)
+
 q = softmax(theta)
 gains = np.maximum(G @ q, 0)
 a_la_main = (np.diag(q) - np.outer(q, q)) @ (G.T @ gains)
-print(f"écart relatif au gradient dérivé à la main : {np.linalg.norm(automatique - a_la_main) / np.linalg.norm(a_la_main):.1e}")
-pas = 1e-6
-finies = np.array([(fonction(theta + pas * e) - fonction(theta - pas * e)) / (2 * pas) for e in np.eye(n)])
-print(f"écart relatif des différences finies centrées : {np.linalg.norm(finies - a_la_main) / np.linalg.norm(a_la_main):.1e}")
+
+h = 1e-6
+finies = np.zeros(n)
+for i in range(n):
+    decalage = np.zeros(n)
+    decalage[i] = h
+    apres = evaluer(theta + decalage, perte_softmax, G)
+    avant = evaluer(theta - decalage, perte_softmax, G)
+    finies[i] = (apres - avant) / (2 * h)
+
+norme = np.linalg.norm(a_la_main)
+print(f"écart relatif au gradient dérivé à la main : {np.linalg.norm(automatique - a_la_main) / norme:.1e}")
+print(f"écart relatif des différences finies centrées : {np.linalg.norm(finies - a_la_main) / norme:.1e}")
+
+titre("Descente de gradient : softmax ou carré ? (10 départs, 1000 appels)")
 
 
-def duree(calcul, repetitions=30):
-    mesures = []
-    for _ in range(repetitions):
-        debut = time.perf_counter()
-        calcul()
-        mesures.append(time.perf_counter() - debut)
-    return min(mesures)
+def descendre(perte, depart):
+    """Descente de scipy ; jac=True signifie que gradient renvoie (valeur, gradient)."""
+    options = {"maxiter": 1000, "maxfun": 1000, "ftol": 1e-25, "gtol": 1e-14}
+    return minimize(gradient, depart, args=(perte, G), jac=True, method="L-BFGS-B", options=options)
 
 
-rapport = duree(lambda: gradient(fonction, theta)) / duree(lambda: fonction(theta))
-print(f"un gradient dual coûte {rapport:.0f} évaluations simples (pour {n} variables)")
-
-titre("Quatre chemins vers l'équilibre")
-print(f"{'méthode':44s} {'appels':>7s} {'exploitabilité':>15s} {'distance à p*':>14s}")
-
-
-def ligne(nom, appels, population):
-    print(f"{nom:44s} {appels:7d} {exploitabilite(G, population):15.1e} {np.abs(population - p).sum():14.1e}")
-
-
-def descendre(fonction_perte, theta):
-    options = {"maxiter": 3000, "maxfun": 3000, "ftol": 1e-25, "gtol": 1e-14}
-    return minimize(lambda t: gradient(fonction_perte, t), theta, jac=True, method="L-BFGS-B", options=options)
-
-
-for graine in (1, 2, 3):
+erreurs_softmax = []
+erreurs_carre = []
+for graine in range(1, 11):
     depart = 0.1 * np.random.default_rng(graine).normal(size=n)
-    resultat = descendre(perte(G), depart)
-    ligne(f"L-BFGS + duaux, softmax(theta), départ {graine}", resultat.nfev, softmax(resultat.x))
-    resultat = descendre(perte_carree(G), 1 + depart)
-    ligne(f"L-BFGS + duaux, theta²/somme, départ {graine}", resultat.nfev, resultat.x**2 / np.sum(resultat.x**2))
-eta = 0.7 / pulsations(G, p)[0]
-naive = suivre(pas_naif, G, depart, 0.05, 20_000)
-ligne("apprentissage naïf, dernière population", 20_000, naive[-1])
-ligne("apprentissage naïf, moyenne dans le temps", 20_000, naive.mean(axis=0))
-ligne("apprentissage anticipé, dernière population", 40_000, suivre(pas_anticipe, G, depart, eta, 20_000)[-1])
+    theta = descendre(perte_softmax, depart).x
+    erreurs_softmax.append(exploitabilite(G, softmax(theta)))
+    theta = descendre(perte_carree, 1 + depart).x
+    erreurs_carre.append(exploitabilite(G, theta**2 / np.sum(theta**2)))
+for nom, erreurs in (("softmax(theta)", erreurs_softmax), ("theta²/somme", erreurs_carre)):
+    print(f"{nom:15s} exploitabilité : médiane {np.median(erreurs):.1e},"
+          f" de {min(erreurs):.1e} à {max(erreurs):.1e}")
 
-joues = np.argsort(p)[-np.sum(p > 0):]
+titre("Apprentissage pas à pas (20 000 tours)")
+
+
+def ligne(nom, population):
+    print(f"{nom:31s} exploitabilité {exploitabilite(G, population):.1e},"
+          f" distance à l'équilibre {np.abs(population - p).sum():.1e}")
+
+
+naive = suivre(pas_naif, G, depart, 0.05, 20_000)
+ligne("naïf, dernière population", naive[-1])
+ligne("naïf, moyenne dans le temps", naive.mean(axis=0))
+eta = 0.7 / pulsation_maximale(G, p)
+anticipe = suivre(pas_anticipe, G, depart, eta, 20_000)
+ligne("anticipé, dernière population", anticipe[-1])
+
+joues = np.argsort(p)[-nombre_joue:]
 figure, ax = plt.subplots(figsize=(8, 5.4))
 ax.barh([noms[i] for i in joues], 100 * p[joues], color=BLEU, height=0.65)
 for rang, i in enumerate(joues):

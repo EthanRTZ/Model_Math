@@ -35,6 +35,15 @@ def charger(epoque="gen6+", regle="difference"):
     return noms, matrice_de_gain(efficacite, regle)
 
 
+def types_joues(noms, p):
+    """Les types portés par au moins une combinaison jouée."""
+    joues = set()
+    for nom, part in zip(noms, p):
+        if part > 0:
+            joues.update(nom.split("/"))
+    return joues
+
+
 def titre(texte):
     print(f"\n=== {texte} ===")
 

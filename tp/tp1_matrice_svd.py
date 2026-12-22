@@ -107,8 +107,14 @@ def projeter(colonnes):
 
 
 regulieres = A[:, np.linspace(0, n - 1, k).astype(int)]
-hasard = [erreur(projeter(A[:, rng.choice(n, k, replace=False)])) for _ in range(200)]
-melanges = [erreur(projeter(A @ rng.normal(size=(n, k)))) for _ in range(200)]
+hasard = []
+for _ in range(200):
+    choisies = rng.choice(n, k, replace=False)
+    hasard.append(erreur(projeter(A[:, choisies])))
+melanges = []
+for _ in range(200):
+    poids = rng.normal(size=(n, k))
+    melanges.append(erreur(projeter(A @ poids)))
 print(f"SVD tronquée                       : {erreur(reconstruire(k)):.4f}")
 print(f"20 colonnes régulièrement espacées : {erreur(projeter(regulieres)):.4f}")
 print(f"20 colonnes au hasard (meilleur/200): {min(hasard):.4f}")
@@ -127,33 +133,52 @@ titre("Exercice 4.1 : jusqu'où peut-on aller, et est-ce que cela suffit ?")
 cout_couche = m + n + 1
 print(f"seuil : k* = {m * n / cout_couche:.2f}, donc perte dès k = {m * n // cout_couche + 1}")
 
-# erreurs[k] = erreur relative en gardant k couches
-erreurs = np.append(np.sqrt(np.cumsum(S[::-1] ** 2)[::-1]), 0) / norme
+def erreur_predite(k):
+    """Erreur relative en gardant k couches, d'après les valeurs singulières jetées."""
+    return np.sqrt(np.sum(S[k:] ** 2)) / norme
+
+
 for cible in (0.10, 0.05, 0.01):
-    k = int(np.argmax(erreurs < cible))
+    k = 0
+    while erreur_predite(k) >= cible:
+        k += 1
     print(f"erreur < {cible:.0%} dès k = {k:3d}   stockage {k * cout_couche / (m * n):.2f}")
 
 
 titre("Essai personnel : et la stratégie de JPEG, à budget égal ?")
-i, j = np.meshgrid(np.arange(8), np.arange(8), indexing="ij")
-C = np.sqrt(2 / 8) * np.cos(np.pi * (2 * j + 1) * i / 16)
+# Ligne i de C : un cosinus de fréquence i, échantillonné sur 8 pixels.
+C = np.zeros((8, 8))
 C[0] = np.sqrt(1 / 8)
+for i in range(1, 8):
+    for j in range(8):
+        C[i, j] = np.sqrt(2 / 8) * np.cos(np.pi * (2 * j + 1) * i / 16)
 print("base de cosinus orthonormée :", np.allclose(C @ C.T, np.eye(8)))
 
-blocs = A.reshape(m // 8, 8, n // 8, 8).transpose(0, 2, 1, 3)
-coefficients = C @ blocs @ C.T
+
+def par_blocs(image, gauche, droite):
+    """Remplace chaque bloc 8 x 8 par gauche @ bloc @ droite."""
+    resultat = np.zeros_like(image)
+    for i in range(0, m, 8):
+        for j in range(0, n, 8):
+            resultat[i:i + 8, j:j + 8] = gauche @ image[i:i + 8, j:j + 8] @ droite
+    return resultat
+
+
+coefficients = par_blocs(A, C, C.T)
 
 
 def compresser_cosinus(budget):
+    """Garde les plus grands coefficients. Chacun coûte 2 nombres : sa valeur et sa position."""
     garder = budget // 2
-    seuil = np.sort(np.abs(coefficients), axis=None)[-garder]
+    tries = np.sort(np.abs(coefficients).ravel())
+    seuil = tries[-garder]
     retenus = np.where(np.abs(coefficients) >= seuil, coefficients, 0)
-    return (C.T @ retenus @ C).transpose(0, 2, 1, 3).reshape(m, n)
+    return par_blocs(retenus, C.T, C)
 
 
 rangs = [5, 10, 25, 57, 100, 125, 200]
 ratios = [k * cout_couche / (m * n) for k in rangs]
-par_svd = [erreurs[k] for k in rangs]
+par_svd = [erreur_predite(k) for k in rangs]
 par_cosinus = [erreur(compresser_cosinus(k * cout_couche)) for k in rangs]
 for r, a, b in zip(ratios, par_svd, par_cosinus):
     print(f"stockage {r:.2f}   SVD {a:.4f}   cosinus {b:.4f}   rapport {a / b:.1f}")

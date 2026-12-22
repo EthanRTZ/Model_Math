@@ -7,7 +7,7 @@ from scipy.stats import spearmanr
 
 from metagame.equilibre import equilibre_exact, exploitabilite
 from metagame.marche import (
-    deuxieme_valeur_propre, matrice_de_transition, pagerank, perplexite, simuler_joueurs,
+    deuxieme_valeur_propre, matrice_de_transition, pagerank, perplexite, simuler_un_joueur,
 )
 
 noms, G = charger()
@@ -17,13 +17,15 @@ P = matrice_de_transition(G)
 rangs, _ = pagerank(P, d)
 
 titre("Trois calculs indépendants de la même distribution")
-reference = nx.pagerank(nx.from_numpy_array(P, create_using=nx.DiGraph), alpha=d, tol=1e-13, max_iter=1000)
+graphe = nx.from_numpy_array(P, create_using=nx.DiGraph)
+reference = nx.pagerank(graphe, alpha=d, tol=1e-13, max_iter=1000)
 print("lignes stochastiques :", np.allclose(P.sum(axis=1), 1))
 print(f"écart maximal avec networkx : {max(abs(reference[i] - rangs[i]) for i in range(n)):.1e}")
-joueurs = 200_000
-frequences = simuler_joueurs(P, d, joueurs, tours=30)
-print(f"simulation de {joueurs} joueurs : écart type {np.std(frequences - rangs):.1e},"
-      f" bruit d'échantillonnage attendu {np.sqrt(np.mean(rangs * (1 - rangs)) / joueurs):.1e}")
+tours = 200_000
+frequences = simuler_un_joueur(P, d, tours)
+bruit = np.sqrt(np.mean(rangs * (1 - rangs)) / tours)
+print(f"un joueur suivi pendant {tours} tours : écart type {np.std(frequences - rangs):.1e},"
+      f" bruit d'échantillonnage attendu {bruit:.1e}")
 
 titre("Le classement")
 print("les plus jouées :", ", ".join(f"{noms[i]} {rangs[i]:.2%}" for i in np.argsort(-rangs)[:6]))
@@ -32,21 +34,24 @@ force = G.mean(axis=1)
 print(f"corrélation de rang avec le gain moyen : {spearmanr(rangs, force).statistic:.2f}")
 
 titre("Température : copier n'importe quel vainqueur, ou seulement le pire ennemi")
+couleurs = {1.0: BLEU, 0.1: VERT, 0.01: ORANGE}  # les températures tracées
 print("  T   | |λ2|  | prédit d|λ2| | mesuré | perplexité | exploitabilité | favorite")
 figure, ax = plt.subplots(figsize=(8, 4.2))
 for T in (3.0, 1.0, 0.3, 0.1, 0.03, 0.01):
     P_T = matrice_de_transition(G, T)
     r, ecarts = pagerank(P_T, d)
     lambda2 = deuxieme_valeur_propre(P_T)
+    # Vitesse mesurée : décroissance moyenne par tour sur la seconde moitié du calcul.
     fin = len(ecarts) - 1
-    mesure = (ecarts[fin] / ecarts[fin // 2]) ** (1 / (fin - fin // 2))
+    milieu = fin // 2
+    mesure = (ecarts[fin] / ecarts[milieu]) ** (1 / (fin - milieu))
     print(f"{T:5.2f} | {lambda2:.3f} | {d * lambda2:.3f}        | {mesure:.3f}  | {perplexite(r):6.1f}     |"
           f" {exploitabilite(G, r):.3f}          | {noms[np.argmax(r)]} {r.max():.1%}")
-    couleur = {1.0: BLEU, 0.1: VERT, 0.01: ORANGE}.get(T)
-    if couleur:
-        tours = np.arange(1, len(ecarts) + 1)
-        ax.semilogy(tours, ecarts, color=couleur, label=f"T = {T:g}")
-        ax.semilogy(tours, ecarts[fin // 2] * (d * lambda2) ** (tours - 1.0 - fin // 2), "--", color=couleur, lw=1)
+    if T in couleurs:
+        numeros = np.arange(len(ecarts))
+        prediction = ecarts[milieu] * (d * lambda2) ** (numeros - float(milieu))
+        ax.semilogy(numeros + 1, ecarts, color=couleurs[T], label=f"T = {T:g}")
+        ax.semilogy(numeros + 1, prediction, "--", color=couleurs[T], lw=1)
 print(f"équilibre de Nash, pour comparaison : perplexité {perplexite(equilibre_exact(G)):.1f}, exploitabilité 0")
 ax.set(xlabel="tour", ylabel="changement de la population", ylim=(1e-13, 2),
        title="Plus on copie son seul pire ennemi, plus la population met de temps à se poser\n"

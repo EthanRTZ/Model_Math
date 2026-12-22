@@ -16,20 +16,30 @@ ANGLAIS = {
 }
 
 
+def lire_pokeapi():
+    """Lit table_pokeapi.txt : blocs[époque][attaquant] = [cibles x2, cibles x1/2, cibles x0]."""
+    chemin = Path(__file__).parent / "table_pokeapi.txt"
+    blocs = {}
+    for ligne in chemin.read_text(encoding="utf-8").splitlines():
+        if ligne.startswith("["):
+            epoque = ligne.strip("[]")
+            blocs[epoque] = {}
+        elif ligne and not ligne.startswith("#"):
+            morceaux = ligne.split("|")
+            attaquant = morceaux[0].strip()
+            blocs[epoque][attaquant] = [cibles.split() for cibles in morceaux[1:]]
+    return blocs
+
+
 def relations_pokeapi(epoque):
     """Relations de l'époque : celles de gen6+, remplacées par les blocs plus anciens."""
-    blocs, courant = {}, None
-    for ligne in (Path(__file__).parent / "table_pokeapi.txt").read_text(encoding="utf-8").splitlines():
-        if ligne.startswith("["):
-            courant = blocs.setdefault(ligne.strip("[]"), {})
-        elif ligne and not ligne.startswith("#"):
-            attaquant, *cibles = (partie.strip() for partie in ligne.split("|"))
-            courant[attaquant] = [cible.split() for cible in cibles]
-    relations = {}
-    for bloc in ("gen6+", "gen2-5", "gen1"):
-        relations.update(blocs[bloc])
-        if bloc == epoque:
-            return relations
+    blocs = lire_pokeapi()
+    relations = dict(blocs["gen6+"])
+    if epoque in ("gen2-5", "gen1"):
+        relations.update(blocs["gen2-5"])
+    if epoque == "gen1":
+        relations.update(blocs["gen1"])
+    return relations
 
 
 @pytest.mark.parametrize("epoque", EPOQUES)
@@ -39,10 +49,10 @@ def test_table_identique_a_pokeapi(epoque):
     for attaquant, cibles in relations_pokeapi(epoque).items():
         for multiplicateur, defenseurs in zip((2.0, 0.5, 0.0), cibles):
             for defenseur in defenseurs:
-                if ANGLAIS[attaquant] in noms and ANGLAIS[defenseur] in noms:
-                    attendu[noms.index(ANGLAIS[attaquant]), noms.index(ANGLAIS[defenseur])] = multiplicateur
-    differences = [(noms[a], noms[d], E[a, d], attendu[a, d]) for a, d in np.argwhere(E != attendu)]
-    assert differences == []
+                a, d = ANGLAIS[attaquant], ANGLAIS[defenseur]
+                if a in noms and d in noms:
+                    attendu[noms.index(a), noms.index(d)] = multiplicateur
+    assert np.array_equal(E, attendu)
 
 
 @pytest.mark.parametrize("epoque, types, combos", [("gen1", 15, 120), ("gen2-5", 17, 153), ("gen6+", 18, 171)])

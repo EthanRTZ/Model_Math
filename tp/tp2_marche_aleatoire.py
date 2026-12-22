@@ -6,6 +6,7 @@ Les réponses rédigées sont dans tp2_marche_aleatoire.txt, les graphiques dans
 
 import sys
 import unicodedata
+from collections import Counter
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -93,8 +94,19 @@ titre("Exercice 2.2 : le puits qui vide le site")
 # La page contact perd ses liens sortants. Suivre la masse totale de probabilité.
 A_puits = A.copy()
 A_puits[index["contact"]] = 0
-sorties = A_puits.sum(axis=1, keepdims=True)
-P_puits = np.divide(A_puits, sorties, out=np.zeros_like(A), where=sorties > 0)
+
+
+def normaliser_lignes(comptes):
+    """Divise chaque ligne par sa somme ; une ligne vide reste nulle."""
+    resultat = np.zeros_like(comptes)
+    for i in range(len(comptes)):
+        somme = comptes[i].sum()
+        if somme > 0:
+            resultat[i] = comptes[i] / somme
+    return resultat
+
+
+P_puits = normaliser_lignes(A_puits)
 for pas in (0, 1, 5, 10, 30, 100):
     masse = (uniforme @ np.linalg.matrix_power(P_puits, pas)).sum()
     print(f"n={pas:4d} : masse = {masse:.6f}")
@@ -192,9 +204,15 @@ Vous chantiez ? j'en suis fort aise. Eh bien ! dansez maintenant."""
 
 
 def nettoyer(texte):
-    decompose = unicodedata.normalize("NFD", texte.lower())
-    sans_accent = "".join(c for c in decompose if unicodedata.category(c) != "Mn")
-    return " ".join("".join(c if c.isalpha() and c.isascii() else " " for c in sans_accent).split())
+    """Ne garde que les lettres a-z et des espaces simples."""
+    propre = ""
+    # NFD sépare chaque lettre de son accent ; l'accent (catégorie Mn) est ensuite ignoré.
+    for c in unicodedata.normalize("NFD", texte.lower()):
+        if "a" <= c <= "z":
+            propre += c
+        elif unicodedata.category(c) != "Mn":
+            propre += " "
+    return " ".join(propre.split())
 
 
 propre = nettoyer(CORPUS)
@@ -204,8 +222,7 @@ K = len(alphabet)
 comptes = np.zeros((K, K))
 for avant, apres in zip(propre, propre[1:]):
     comptes[position[avant], position[apres]] += 1
-sommes = comptes.sum(axis=1, keepdims=True)
-M = np.divide(comptes, sommes, out=np.zeros_like(comptes), where=sommes > 0)
+M = normaliser_lignes(comptes)
 
 print(f"{len(propre)} caractères, {K} symboles, {int(comptes.sum())} transitions")
 print(f"cases non nulles : {np.count_nonzero(comptes)} sur {comptes.size}")
@@ -246,9 +263,12 @@ def entropie(p):
     return -np.sum(p * np.log2(p))
 
 
-frequences = sommes.ravel() / sommes.sum()
+frequences = comptes.sum(axis=1) / comptes.sum()
 marginale = entropie(frequences)
-conditionnelle = sum(f * entropie(ligne) for f, ligne in zip(frequences, M))
+# Moyenne des entropies de chaque ligne, pondérée par la fréquence du caractère de départ.
+conditionnelle = 0
+for frequence, ligne in zip(frequences, M):
+    conditionnelle += frequence * entropie(ligne)
 for nom, bits in (("uniforme", np.log2(K)), ("fréquences", marginale), ("bigrammes", conditionnelle)):
     print(f"{nom:10s} : {bits:.4f} bits/caractère, perplexité {2**bits:5.2f}")
 
@@ -256,14 +276,16 @@ for nom, bits in (("uniforme", np.log2(K)), ("fréquences", marginale), ("bigram
 titre("Essai personnel : ce gain est-il réel, ou le modèle récite-t-il son corpus ?")
 def bits_par_caractere(apprentissage, evaluation, contexte, alpha):
     """Coût moyen en bits d'un modèle à `contexte` caractères, lissé par alpha."""
-    vus = {}
+    contextes = Counter()  # nombre de fois où chaque contexte apparaît
+    suites = Counter()  # nombre de fois où il est suivi de tel caractère
     for i in range(contexte, len(apprentissage)):
-        suite = vus.setdefault(apprentissage[i - contexte:i], {})
-        suite[apprentissage[i]] = suite.get(apprentissage[i], 0) + 1
+        avant = apprentissage[i - contexte:i]
+        contextes[avant] += 1
+        suites[avant + apprentissage[i]] += 1
     cout = 0.0
     for i in range(contexte, len(evaluation)):
-        suite = vus.get(evaluation[i - contexte:i], {})
-        proba = (suite.get(evaluation[i], 0) + alpha) / (sum(suite.values()) + alpha * K)
+        avant = evaluation[i - contexte:i]
+        proba = (suites[avant + evaluation[i]] + alpha) / (contextes[avant] + alpha * K)
         cout -= np.log2(proba)
     return cout / (len(evaluation) - contexte)
 
@@ -271,20 +293,26 @@ def bits_par_caractere(apprentissage, evaluation, contexte, alpha):
 # Cinq découpages, pour ne pas dépendre d'un passage particulier.
 taille = len(propre) // 5
 morceaux = [propre[i * taille:(i + 1) * taille] for i in range(5)]
+
+
+def bits_sur_texte_neuf(contexte, alpha):
+    """Apprend sur quatre morceaux, évalue sur le cinquième ; moyenne des cinq cas."""
+    resultats = []
+    for i in range(5):
+        autres = " ".join(morceaux[:i] + morceaux[i + 1:])
+        resultats.append(bits_par_caractere(autres, morceaux[i], contexte, alpha))
+    return np.mean(resultats)
+
+
 print("contexte | sur l'apprentissage | sur du texte neuf (moyenne de 5 découpages)")
 appris, neuf = [], []
 for contexte in range(5):
     appris.append(bits_par_caractere(propre, propre, contexte, 1e-9))
     # On garde le meilleur lissage de chaque contexte, pour ne pas en favoriser un.
-    essais = {
-        alpha: np.mean([
-            bits_par_caractere(" ".join(morceaux[:i] + morceaux[i + 1:]), morceaux[i], contexte, alpha)
-            for i in range(5)
-        ])
-        for alpha in (0.01, 0.03, 0.1, 0.3, 1.0)
-    }
-    meilleur = min(essais, key=essais.get)
-    neuf.append(essais[meilleur])
+    lissages = [0.01, 0.03, 0.1, 0.3, 1.0]
+    couts = [bits_sur_texte_neuf(contexte, alpha) for alpha in lissages]
+    meilleur = lissages[np.argmin(couts)]
+    neuf.append(min(couts))
     print(f"{contexte:8d} | {appris[-1]:19.3f} | {neuf[-1]:.3f} (alpha = {meilleur})")
 
 plt.plot(range(5), appris, "o-", label="texte d'apprentissage")

@@ -7,52 +7,65 @@ def matrice_de_transition(G, temperature=1.0):
     """P[i, j] : probabilité qu'un joueur de i, battu par j, adopte j.
 
     Le joueur ne copie que ce qui le bat, d'autant plus volontiers que la défaite
-    est nette. La température joue le rôle vu au TP2 : basse, il ne copie que son
-    pire ennemi ; haute, n'importe quel vainqueur. Une combinaison que rien ne
-    bat (un puits) envoie son joueur sur une combinaison au hasard.
+    est nette. La température joue le même rôle qu'au TP2 : basse, il ne copie que
+    son pire ennemi ; haute, n'importe quel vainqueur.
     """
-    defaites = np.maximum(-G, 0.0)
-    pires = defaites.max(axis=1, keepdims=True)
-    relatives = np.divide(defaites, pires, out=np.zeros_like(defaites), where=pires > 0)
-    poids = np.where(relatives > 0, relatives ** (1.0 / temperature), 0.0)
-    poids[pires.ravel() == 0] = 1.0
-    return poids / poids.sum(axis=1, keepdims=True)
+    n = len(G)
+    P = np.zeros((n, n))
+    for i in range(n):
+        defaites = np.maximum(-G[i], 0)
+        if defaites.max() == 0:
+            P[i] = 1 / n  # un puits : rien ne bat i, on repart au hasard
+        else:
+            poids = (defaites / defaites.max()) ** (1 / temperature)
+            P[i] = poids / poids.sum()
+    return P
 
 
 def pagerank(P, amortissement=0.85, tolerance=1e-12, iterations=10_000):
-    """Distribution stationnaire avec saut aléatoire. Renvoie (rangs, historique des écarts)."""
+    """Distribution stationnaire avec saut aléatoire.
+
+    Renvoie (rangs, ecarts), où ecarts[t] est le changement total au tour t.
+    """
     n = len(P)
-    v = np.full(n, 1.0 / n)
+    v = np.ones(n) / n
     ecarts = []
     for _ in range(iterations):
         suivant = amortissement * (v @ P) + (1 - amortissement) / n
-        ecarts.append(np.abs(suivant - v).sum())
+        ecart = np.abs(suivant - v).sum()
+        ecarts.append(ecart)
         v = suivant
-        if ecarts[-1] < tolerance:
+        if ecart < tolerance:
             break
-    return v, np.array(ecarts)
+    return v, ecarts
 
 
 def deuxieme_valeur_propre(P):
     """Module de la deuxième valeur propre de P : elle fixe la vitesse d'oubli."""
-    return float(np.sort(np.abs(np.linalg.eigvals(P)))[-2])
+    modules = np.abs(np.linalg.eigvals(P))
+    return np.sort(modules)[-2]
 
 
 def perplexite(p):
     """2 puissance l'entropie : le nombre de choix « réellement » en jeu."""
     p = p[p > 0]
-    return float(2.0 ** -np.sum(p * np.log2(p)))
+    entropie = -np.sum(p * np.log2(p))
+    return 2**entropie
 
 
-def simuler_joueurs(P, amortissement, joueurs, tours, graine=0):
-    """Vérification indépendante : de vrais joueurs qui changent d'équipe au hasard."""
+def simuler_un_joueur(P, amortissement, tours, graine=0):
+    """Fait marcher un joueur au hasard et renvoie le temps passé sur chaque combinaison."""
     aleatoire = np.random.default_rng(graine)
     n = len(P)
-    cumulees = np.cumsum(P, axis=1)
-    cumulees[:, -1] = 1.0
-    equipe = aleatoire.integers(n, size=joueurs)
+    cumul = np.cumsum(P, axis=1)
+    visites = np.zeros(n)
+    position = 0
     for _ in range(tours):
-        copie = (aleatoire.random(joueurs)[:, None] > cumulees[equipe]).sum(axis=1)
-        hasard = aleatoire.integers(n, size=joueurs)
-        equipe = np.where(aleatoire.random(joueurs) < amortissement, copie, hasard)
-    return np.bincount(equipe, minlength=n) / joueurs
+        if aleatoire.random() < amortissement:
+            # Tirage selon la ligne P[position], à partir des probabilités cumulées.
+            tirage = aleatoire.random() * cumul[position, -1]
+            position = np.searchsorted(cumul[position], tirage, side="right")
+        else:
+            position = aleatoire.integers(n)
+        visites[position] += 1
+    return visites / tours
