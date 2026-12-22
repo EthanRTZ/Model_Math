@@ -1,0 +1,259 @@
+TP2. LA MARCHE ALÉATOIRE, DU GRAPHE AU TEXTE
+============================================
+
+Énoncé de Christophe Guyeux (CC BY-NC-SA 4.0) :
+https://cours.gclab.fr/modelisation/tp2-marche-aleatoire/
+
+Pour chaque exercice : la question, les résultats affichés par tp2_marche_aleatoire.py,
+puis la réponse. Les parties « Essai personnel » vont au-delà de l'énoncé.
+
+Résultats :
+
+    liens sortants : [3 2 2 1 2 1 5]
+    liens entrants : [4 3 4 2 1 1 1]
+
+
+Exercice 1.1 : ce qui fait une matrice de transition
+====================================================
+
+Question : Pourquoi chaque ligne de P doit-elle sommer à 1 ? Et que vaut la somme d'une
+colonne ?
+
+Résultats :
+
+    sommes par ligne   : [1. 1. 1. 1. 1. 1. 1.]
+    sommes par colonne : [2.2   1.033 2.033 1.    0.2   0.2   0.333]
+
+Réponse. La ligne i est la loi de la prochaine page quand on est en i : l'internaute va
+forcément quelque part, donc le total vaut 1. Une colonne additionne des probabilités
+prises dans des situations de départ différentes ; elle ne décrit aucune expérience
+aléatoire et n'a pas à sommer à 1. Le 1,0 de la colonne exos (1/2 + 1/2) est une
+coïncidence. Seule contrainte globale : la somme des colonnes vaut 7, le nombre de lignes.
+
+
+Exercice 2.1 : la marche oublie d'où elle vient
+===============================================
+
+Question : Comparer la loi au pas 30 en partant de contact, puis d'une loi uniforme.
+
+Résultats :
+
+    depuis contact  : [0.2165 0.0939 0.3612 0.2273 0.0144 0.0144 0.0723]
+    depuis uniforme : [0.2166 0.0939 0.361  0.2275 0.0144 0.0144 0.0722]
+    écart maximal   : 2.53e-04
+
+Réponse. Les deux lois coïncident à 2,5e-4 près alors que les départs n'ont rien en commun
+: la marche converge vers une distribution stationnaire, propre au graphe. C'est la
+puissance itérée du TP1, appliquée au vecteur propre à gauche de valeur propre 1.
+
+
+Essai personnel : à quelle vitesse oublie-t-elle ?
+--------------------------------------------------
+
+Si c'est la puissance itérée, la vitesse doit être donnée par la deuxième valeur propre de
+P. On la calcule, puis on la mesure.
+
+Résultats :
+
+    valeurs propres : [ 1.   +0.j    -0.798+0.j    -0.25 +0.373j -0.25 -0.373j  0.148+0.173j
+      0.148-0.173j  0.   +0.j   ]
+    facteur prédit |lambda2| = 0.7977
+    facteur mesuré (pas 20 à 100) = 0.7977
+    [graphique : figures/tp2_oubli.png]
+
+La mesure confirme la prédiction : la vitesse d'oubli se calcule avant de lancer la
+marche.
+
+
+Exercice 2.2 : le puits qui vide le site
+========================================
+
+Question : La page contact perd ses liens sortants. Suivre la masse totale de probabilité.
+
+Résultats :
+
+    n=   0 : masse = 1.000000
+    n=   1 : masse = 0.857143
+    n=   5 : masse = 0.796349
+    n=  10 : masse = 0.741572
+    n=  30 : masse = 0.556088
+    n= 100 : masse = 0.203199
+
+Réponse. La masse passe à 0,857 après un pas (6/7 : tout ce qui était sur contact
+disparaît), 0,742 après dix, 0,203 après cent. La ligne nulle n'est pas une loi de
+probabilité, donc P_puits n'est plus stochastique et il n'existe plus de distribution
+stationnaire.
+
+
+Exercice 3.1 : compter les liens ne suffit pas
+==============================================
+
+Question : accueil et tp ont quatre liens entrants chacune. De combien PageRank les
+sépare-t-il, et pourquoi ?
+
+Résultats :
+
+    63 itérations, somme 1.0000000000
+      tp       0.3167
+      accueil  0.2152
+      exos     0.2034
+      cours    0.1115
+      plan     0.0824
+      biblio   0.0354
+      contact  0.0354
+
+    d'où vient le rang (part reçue de chaque page) :
+      accueil  : tp 0.1346, contact 0.0301, biblio 0.0151, plan 0.0140
+      tp       : exos 0.1729, accueil 0.0610, cours 0.0474, plan 0.0140
+
+    écart maximal avec networkx : 4.0e-13
+
+Réponse. tp obtient 0,3167 et accueil 0,2152. Le détail des contributions l'explique :
+exos ne cite que tp et lui transmet tout son rang, alors que tp partage le sien entre exos
+et accueil. Les trois autres citations d'accueil viennent de pages très faibles. Un lien
+vaut ce que vaut la page qui cite, divisé par le nombre de ses liens.
+
+
+Exercice 3.2 : à quoi sert l'amortissement
+==========================================
+
+Question : Faire varier d entre 0.5, 0.85 et 0.99 : nombre d'itérations et contraste du
+classement.
+
+Résultats :
+
+    d=0.50 :  27 itérations, écart max-min 0.1491, vitesse prédite d|λ₂| = 0.399
+    d=0.85 :  63 itérations, écart max-min 0.2812, vitesse prédite d|λ₂| = 0.678
+    d=0.99 : 104 itérations, écart max-min 0.3420, vitesse prédite d|λ₂| = 0.790
+
+Réponse. 27, 63 puis 104 itérations, et un contraste qui passe de 0,149 à 0,342. Quand d
+augmente, on suit davantage les liens : le classement est plus marqué, mais l'oubli est
+plus lent, puisque l'écart est multiplié par d|λ₂| à chaque tour. 0,85 est un compromis,
+pas une constante démontrée.
+
+
+Le piège signalé par l'énoncé : normaliser par colonnes
+-------------------------------------------------------
+
+Résultats :
+
+    lignes stochastiques : False | somme du résultat : 1.0
+    correct : ['tp', 'accueil', 'exos', 'cours', 'plan', 'biblio', 'contact']
+    faux    : ['accueil', 'cours', 'tp', 'exos', 'biblio', 'contact', 'plan']
+
+La première place change sans aucun message d'erreur. La somme du résultat ne détecte rien
+; il faut tester les lignes de la matrice.
+
+
+Essai personnel : réparer le puits, et choisir où l'on saute
+------------------------------------------------------------
+
+L'énoncé dit que le saut aléatoire règle le problème du puits. Est-ce vrai avec notre
+pagerank tel qu'il est écrit ? On compare avec networkx sur le graphe à puits.
+
+Résultats :
+
+    ligne nulle laissée telle quelle : somme 0.8148, écart à networkx 6.0e-02
+      ... puis renormalisé           : écart à networkx 1.7e-12
+    puits renvoyé au hasard          : somme 1.0000, écart à networkx 1.2e-12
+
+Le saut empêche la masse de tomber à zéro, mais elle ne vaut plus 1 : la réparation n'est
+que partielle. Il faut en plus renvoyer le puits quelque part, ce que networkx fait sans
+le dire. On constate aussi que renormaliser après coup redonne le même classement : les
+deux corrections sont équivalentes quand le saut est uniforme.
+
+Résultats :
+
+    saut toujours vers biblio : ['tp 0.269', 'accueil 0.200', 'exos 0.171', 'biblio 0.160']
+    saut toujours vers exos   : ['tp 0.366', 'exos 0.332', 'accueil 0.175', 'cours 0.061']
+
+Personnaliser le saut change les scores, mais tp reste en tête : sur ce petit graphe, la
+structure des liens pèse plus que l'endroit d'où l'on repart.
+
+
+Exercice 4.1 : ce que la matrice a appris toute seule
+=====================================================
+
+Question : Trois successeurs les plus probables de q, u et de l'espace ; nombre de cases
+non nulles.
+
+Résultats :
+
+    1229 caractères, 25 symboles, 1228 transitions
+    cases non nulles : 195 sur 625
+    après 'q' : 'u' 1.00, ' ' 0.00, 'b' 0.00
+    après 'u' : ' ' 0.17, 'r' 0.16, 's' 0.15
+    après ' ' : 'l' 0.10, 'p' 0.09, 's' 0.08
+    [graphique : figures/tp2_bigrammes.png]
+
+Réponse. Après q, u a une probabilité de 1 : la règle a été apprise sans être énoncée.
+Mais 430 cases sur 625 sont nulles. Avec environ 1200 transitions pour 625 cases, le
+modèle déclare impossible tout ce qu'il n'a pas eu l'occasion de voir. Le « 1,00 » de q et
+ces zéros ont la même origine : un petit échantillon.
+
+
+Exercice 5.1 : ce que règle la température
+==========================================
+
+Question : Générer trois textes à graine identique, avec temperature 0.3, 1.0 et 3.0.
+
+Résultats :
+
+    T=0.3 : ' ma ant pre an pe la a pre voure cis le e e e s mant s e le a de e de che vouroure le pre pre se cous de de t pr pan t s'
+    T=1.0 : ' on assereus s paurai cise yanse coralut manait n siet e jue ha man vi ounteanuvounes qut prt suvez sageueleu ppapareu s'
+    T=3.0 : ' ol attotix au qutige cirilux ppl quenttephehauci ssau gansa ie ndoix citez joux rensesquasux ttt vutecoudimpasododont t'
+
+Réponse. À 0,3 le texte se répète sur quelques syllabes fréquentes ; à 1 il donne des
+morceaux plausibles ; à 3 des enchaînements rares apparaissent. C'est le paramètre
+temperature des modèles de langue : même mécanisme, contexte bien plus court. À noter :
+même à température élevée, une transition jamais vue reste impossible, car zéro élevé à
+une puissance reste zéro.
+
+
+Exercice 5.2 : combien de bits le modèle fait-il gagner ?
+=========================================================
+
+Question : Comparer l'incertitude uniforme, celle des fréquences, et l'entropie
+conditionnelle du modèle.
+
+Résultats :
+
+    uniforme   : 4.6439 bits/caractère, perplexité 25.00
+    fréquences : 3.9813 bits/caractère, perplexité 15.79
+    bigrammes  : 2.9321 bits/caractère, perplexité  7.63
+
+Réponse. 4,644 puis 3,981 puis 2,932 bits : connaître la lettre précédente fait gagner un
+peu plus d'un bit. En perplexité, le modèle hésite entre environ 7,6 caractères au lieu de
+25.
+
+
+Essai personnel : ce gain est-il réel, ou le modèle récite-t-il son corpus ?
+----------------------------------------------------------------------------
+
+L'entropie est mesurée ici sur le texte qui a servi à compter. On apprend donc sur 80 % du
+texte et on mesure sur les 20 % restants, en allongeant le contexte. Un zéro rencontré au
+test coûterait une infinité de bits : on ajoute un petit compte alpha à chaque case.
+
+Résultats :
+
+    contexte | sur l'apprentissage | sur du texte neuf (moyenne de 5 découpages)
+           0 |               3.981 | 4.013 (alpha = 1.0)
+           1 |               2.932 | 3.319 (alpha = 0.1)
+           2 |               1.834 | 3.432 (alpha = 0.1)
+           3 |               0.851 | 3.826 (alpha = 0.1)
+           4 |               0.343 | 4.137 (alpha = 0.1)
+    [graphique : figures/tp2_contexte.png]
+
+Sur le texte d'apprentissage, allonger le contexte semble toujours améliorer le modèle.
+Sur du texte neuf, le meilleur contexte est d'un seul caractère : au-delà, le modèle
+récite. Le gain du bigramme est donc réel, mais plus petit que ne l'annonce l'entropie
+conditionnelle. Avec deux fables, le bigramme de l'énoncé est le bon choix ; un contexte
+plus long demanderait plus de texte.
+
+
+Bilan
+=====
+
+Un graphe et un texte donnent le même objet : des lois de probabilité rangées en lignes.
+La deuxième valeur propre dit à quelle vitesse la marche oublie, et une mesure sur des
+données neuves dit si ce que le modèle a appris vaut hors de son corpus.

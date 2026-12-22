@@ -1,0 +1,322 @@
+TP3. DÉRIVER, DESCENDRE, DIVERGER
+=================================
+
+Énoncé de Christophe Guyeux (CC BY-NC-SA 4.0) :
+https://cours.gclab.fr/modelisation/tp3-gradient-bifurcation/
+
+Pour chaque exercice : la question, les résultats affichés par
+tp3_gradient_bifurcation.py, puis la réponse. Les parties « Essai personnel » vont au-delà
+de l'énoncé.
+
+Résultats :
+
+    dérivée exacte en 1.5 : 0.1918025795659312
+
+
+Exercice 1.1 : où se trouve le meilleur pas
+===========================================
+
+Question : Chercher le h qui minimise l'erreur de chaque formule et le comparer à
+sqrt(eps) et eps**(1/3).
+
+Résultats :
+
+    avant    meilleur h = 4.47e-09, erreur 2.1e-08 | ordre de grandeur théorique 1.49e-08
+    centrée  meilleur h = 6.31e-06, erreur 1.0e-11 | ordre de grandeur théorique 6.06e-06
+    [graphique : figures/tp3_pas_h.png]
+
+Réponse. Minimum vers 4,5e-9 (erreur 2,1e-8) pour la formule avant et 6,3e-6 (erreur
+1,0e-11) pour la centrée. La théorie donne le bon ordre de grandeur mais pas le pas exact,
+qui dépend de la fonction et du point. La zone de gauche est en dents de scie : le minimum
+trouvé doit aussi quelque chose à la chance.
+
+
+Essai personnel : une différence finie sans soustraction
+--------------------------------------------------------
+
+Tout le mal vient de la soustraction de deux nombres proches. Pour une fonction
+analytique, f(x + ih) ≈ f(x) + ih f'(x) : la dérivée se lit dans la partie imaginaire,
+sans soustraire.
+
+Résultats :
+
+    h=1e-04 : erreur 6.6e-09
+    h=1e-08 : erreur 0.0e+00
+    h=1e-20 : erreur 0.0e+00
+    h=1e-200 : erreur 1.4e-16
+
+Plus de remontée de l'erreur, même à h = 1e-200. L'idée annonce les nombres duaux : i joue
+le rôle de ε, sauf que i² = -1 n'est que négligeable alors que ε² = 0 est exact.
+
+
+Exercice 2.1 : à quel point est-ce exact ?
+==========================================
+
+Question : Comparer bit à bit la dérivée des nombres duaux à la dérivée analytique.
+
+Résultats :
+
+    duale : 0.1918025795659312 | exacte : 0.1918025795659312
+    écart : 0.0 | identiques bit à bit : True
+
+Réponse. L'écart est exactement nul. Rien de miraculeux : les duaux effectuent les mêmes
+opérations flottantes que la formule écrite à la main. La dérivation automatique
+n'approche pas la dérivée, elle l'évalue ; elle hérite seulement des arrondis ordinaires.
+
+
+Exercice 2.2 : la division manque
+=================================
+
+Question : Ajouter __truediv__ et __rtruediv__, puis vérifier sur sin(x)/x en 2.
+
+Résultats :
+
+    valeur : 0.45464871341284085 | dérivée : -0.43539777497999166
+    écart à la formule : 0.0
+    1/x en 2 : 0.5 + -0.25·ε | attendu : 0.5 et -0.25
+
+Réponse. Valeur 0,45464871341284085, dérivée -0,43539777497999166, écart nul. Le test sur
+1/x est nécessaire : sin(x)/x n'appelle que __truediv__, et une inversion des arguments
+dans __rtruediv__ serait passée inaperçue.
+
+
+Exercice 3.1 : le gradient automatique contre le gradient à la main
+===================================================================
+
+Question : Comparer les deux gradients de Rosenbrock en (-1.2, 1).
+
+Résultats :
+
+    automatique : [-215.6  -88. ]
+    à la main   : [-215.6  -88. ]
+    écart       : [2.84217094e-14 0.00000000e+00]
+
+Réponse. Les deux valent [-215,6 ; -88], à 2,84e-14 près sur la première composante : même
+formule, ordre des opérations différent. L'intérêt n'est pas la précision mais la
+fiabilité, puisqu'il n'y a plus de formule à dériver ni à recopier.
+
+
+Exercice 3.2 : cinq mille itérations contre trente-deux
+=======================================================
+
+Question : Confier le problème à scipy avec le gradient automatique, et comparer.
+
+Résultats :
+
+    pas 0.0001 : f = 2.305718 en [-0.5166  0.2744]
+    pas 0.001 : f = 0.003761 en [0.9387 0.881 ]
+    pas 0.002 : f = 0.000055 en [0.9926 0.9852]
+    pas 0.003 : [0.73927674 0.59738435]
+    BFGS : 32 itérations, 39 évaluations, f = 2.535e-15
+
+Réponse. Le meilleur pas fixe laisse f = 5,5e-5 après 5000 itérations ; BFGS atteint
+2,5e-15 en 32 itérations et 39 évaluations. Il accumule une approximation de la courbure
+et choisit seul direction et longueur, ce que la descente à pas fixe ne fait pas. Cette
+approximation occupe n² nombres : impossible à stocker pour des millions de paramètres.
+
+
+Essai personnel : le pas 2e-3 converge-t-il vraiment ?
+------------------------------------------------------
+
+L'étape 4 affirme qu'une descente ne converge que si η < 2/L. On calcule L au minimum de
+Rosenbrock et on confronte ce seuil au « meilleur pas » du tableau.
+
+Résultats :
+
+    L = 1001.60, seuil 2/L = 0.0019968, conditionnement 2508
+    pas 0.00199,   5000 itérations : f = 5.723e-05
+    pas 0.00199,  50000 itérations : f = 1.303e-27
+    pas 0.00199, 200000 itérations : f = 1.303e-27
+       deux points consécutifs : [1. 1.] [1. 1.]
+    pas 0.00200,   5000 itérations : f = 5.483e-05
+    pas 0.00200,  50000 itérations : f = 1.250e-03
+    pas 0.00200, 200000 itérations : f = 1.250e-03
+       deux points consécutifs : [1.00041 0.9973 ] [0.99758 0.99871]
+
+Le seuil vaut 0,0019968 : le pas 2e-3 est juste au-dessus. Il ne converge donc pas vers
+(1, 1), quel que soit le nombre d'itérations : f remonte de 5,5e-5 à 1,25e-3 puis s'y
+fige, pendant que 1,99e-3, à peine plus petit, continue de descendre jusqu'à la précision
+machine. Le « meilleur pas » d'un tableau arrêté à 5000 itérations est en fait un pas qui
+échoue lentement, et c'est déjà le cycle de deux valeurs de l'étape 5.
+
+
+Exercice 4.1 : ce qui se passe exactement au seuil
+==================================================
+
+Question : Décrire le comportement juste en dessous, au seuil, et juste au-dessus, par la
+valeur de 1 - ηλ.
+
+Résultats :
+
+    η = 0.50/L : facteur +0.50, norme 8.801e-61, prédite 8.801e-61
+    η = 1.00/L : facteur +0.00, norme 0.000e+00, prédite 0.000e+00
+    η = 1.90/L : facteur -0.90, norme 9.977e-10, prédite 9.977e-10
+    η = 2.00/L : facteur -1.00, norme 1.414e+00, prédite 1.414e+00
+    η = 2.05/L : facteur -1.05, norme 2.446e+04, prédite 2.446e+04
+
+Réponse. Chaque itération multiplie la distance au minimum par |1 - ηλ|.
+- Sous le seuil (1,9/L) : facteur -0,9. Le point change de côté à chaque pas en se
+  rapprochant : 9,98e-10.
+- Au seuil (2/L) : facteur -1. Il saute d'un côté à l'autre sans jamais avancer : la norme
+  reste √2.
+- Au-dessus (2,05/L) : facteur -1,05, suite géométrique croissante : 2,4e4.
+- À 1/L : facteur 0, arrivée en une seule itération.
+
+
+Exercice 4.2 : à partir de quand le conditionnement coûte-t-il
+==============================================================
+
+Question : Mesurer la norme finale à η = 1,9/L pour κ = 1, 10, 30, 100, et l'expliquer par
+les deux facteurs.
+
+Résultats :
+
+      κ | norme finale | direction raide | direction molle
+       1 | 9.977e-10    | -0.9000         | -0.9000
+      10 | 7.055e-10    | -0.9000         | +0.8100
+      19 | 9.977e-10    | -0.9000         | +0.9000
+      30 | 2.075e-06    | -0.9000         | +0.9367
+     100 | 2.157e-02    | -0.9000         | +0.9810
+
+Réponse. Le résultat n'est pas monotone : κ = 10 fait mieux que κ = 1. La vitesse est
+fixée par le plus grand des deux facteurs en valeur absolue. La direction raide donne
+toujours 0,9 ; la molle donne 1 - 1,9/κ, qui ne dépasse 0,9 qu'à partir de κ = 19. En
+dessous, le conditionnement ne coûte rien ; au-delà, c'est la direction molle qui impose
+l'attente. À κ = 1, les deux directions sont également lentes, d'où un facteur √2.
+
+
+Essai personnel : ajouter de l'inertie
+--------------------------------------
+
+L'énoncé dit que ce problème est la raison d'être du moment. On compare le meilleur pas
+fixe, 2/(L+μ), à la méthode de la boule pesante avec ses réglages théoriques.
+
+Résultats :
+
+        κ | pas fixe optimal | avec inertie | rapport | √κ
+       10 |               94 |           35 |     2.7 | 3
+      100 |              939 |          119 |     7.9 | 10
+     1000 |             9384 |          397 |    23.6 | 32
+    10000 |            93837 |         1315 |    71.4 | 100
+
+Sans inertie, le nombre d'itérations croît comme κ ; avec, comme √κ. À κ = 10 000, le gain
+est de l'ordre de 70. Une seule ligne de plus, mais deux paramètres à régler, et ces
+réglages supposent de connaître L et μ.
+
+
+Exercice 5.1 : localiser les bifurcations
+=========================================
+
+Question : Encadrer au centième les pas où l'on passe du point fixe au cycle de 2, puis de
+4, puis à l'absence de répétition, et enfin à la divergence.
+
+Résultats :
+
+    η = 1.9900 :   1 valeur(s), amplitude 4.5e-89
+    η = 2.0000 : 200 valeur(s), amplitude 5.0e-03
+    η = 2.0100 :   2 valeur(s), amplitude 1.0e-01
+    η = 2.4490 :   2 valeur(s), amplitude 5.8e-01
+    η = 2.4500 :   4 valeur(s), amplitude 5.9e-01
+    η = 2.5400 :   4 valeur(s), amplitude 7.2e-01
+    η = 2.5500 :   8 valeur(s), amplitude 7.4e-01
+    η = 2.5600 :   8 valeur(s), amplitude 7.5e-01
+    η = 2.5690 :  32 valeur(s), amplitude 7.6e-01
+    η = 2.5700 : 200 valeur(s), amplitude 7.6e-01
+    η = 3.0000 : 200 valeur(s), amplitude 1.3e+00
+    η = 3.0001 : diverge
+
+Réponse.
+
+  Changement                                  Encadrement
+  point fixe → cycle de 2                     entre 1,99 et 2,01
+  cycle de 2 → cycle de 4                     entre 2,449 et 2,45
+  dernières répétitions → aucune répétition   entre 2,569 et 2,57
+  bornée → divergence                         entre 3,0 et 3,0001
+
+Le cas η = 2 est trompeur : 200 valeurs distinctes, mais une amplitude de quelques
+millièmes seulement. La suite converge encore, infiniment lentement ; ce n'est pas du
+chaos.
+
+Le départ malheureux signalé par l'énoncé :
+
+Résultats :
+
+    η = 2.5, départ 0.37 : [-0.224996 -0.157717  0.298762  0.464052]
+    η = 2.5, départ 0.4 : [-0.2  0.4]
+    η = 2.5, départ 0.41 : [-0.224996 -0.157717  0.298762  0.464052]
+
+Le départ 0,4 tombe exactement sur un cycle instable et donne deux valeurs au lieu de
+quatre. Une dynamique se vérifie toujours depuis plusieurs départs.
+
+
+Essai personnel : un détecteur de chaos qui ne compte pas les valeurs
+---------------------------------------------------------------------
+
+Compter les valeurs distinctes confond « chaotique » et « pas encore arrivé ». L'exposant
+de Lyapunov mesure autre chose : la vitesse à laquelle deux suites voisines s'écartent,
+soit la moyenne de log|g'(x)|. Cette dérivée se calcule avec la classe Dual.
+
+Résultats :
+
+    η = 1.90 : -0.1054   converge
+    η = 2.00 : -0.0006   pas encore arrivé
+    η = 2.30 : -0.6189   cycle de 2
+    η = 2.50 : -0.8725   cycle de 4
+    η = 2.57 : +0.0104   début du chaos
+    η = 2.80 : +0.4387   chaos
+    [graphique : figures/tp3_bifurcation.png]
+
+L'exposant tranche là où le comptage se trompait : il est positif dans le chaos, négatif
+sur les cycles, et pratiquement nul à η = 2, qui n'est donc pas chaotique. Les creux au
+milieu du chaos sont des fenêtres où un cycle régulier réapparaît.
+
+
+Exercice 5.2 : ce n'est pas une coïncidence
+===========================================
+
+Question : Vérifier que x = A·u + 1, avec A = -(η+1)/η et r = η + 1, transforme la
+descente en suite logistique.
+
+Résultats :
+
+    η = 1.5 : écart maximal 2.3e-16
+    η = 2.3 : écart maximal 5.6e-16
+    η = 2.8 : écart maximal 5.2e-06
+
+Réponse. Aux deux premiers pas, l'écart reste à la précision machine. À η = 2,8 il monte à
+5,2e-6 alors que l'identité est toujours exacte : en régime chaotique, les arrondis sont
+amplifiés à chaque tour. Les seuils 2 ; 2,449 ; 2,570 et 3 sont ceux de la suite
+logistique (3 ; 1+√6 ; 3,570 ; 4) moins 1.
+
+
+Essai personnel : prédire cet écart, et retrouver Feigenbaum
+------------------------------------------------------------
+
+Si les arrondis grandissent comme exp(λn), l'exposant de Lyapunov doit prédire la
+croissance de l'écart. Et les doublements de période successifs doivent se resserrer d'un
+facteur proche de 4,669.
+
+Résultats :
+
+    croissance mesurée de l'écart : 0.52 par pas | exposant de Lyapunov : 0.44
+    période   4 : η = 2.49856170   rapport des écarts 4.7089
+    période   8 : η = 2.55464086   rapport des écarts 4.6808
+    période  16 : η = 2.56666738   rapport des écarts 4.6630
+    période  32 : η = 2.56924353   rapport des écarts 4.6684
+    période  64 : η = 2.56979529   rapport des écarts 4.6690
+    période 128 : η = 2.56991347   rapport des écarts 4.6692
+    période 256 : η = 2.56993877   rapport des écarts 4.6692
+
+La croissance mesurée de l'écart est du même ordre que l'exposant calculé par les duaux ;
+sur soixante pas, on ne peut pas attendre mieux d'une moyenne à long terme. Les rapports
+tendent vers la constante de Feigenbaum, 4,6692. On utilise les pas superstables (où le
+cycle passe par le minimum de l'application), car ils se localisent par dichotomie, alors
+qu'aux bifurcations elles-mêmes la convergence est infiniment lente.
+
+
+Bilan
+=====
+
+Les duaux suppriment le choix de h, mais pas celui de η. Le seuil 2/L se calcule, et il
+vaut la peine de le faire : il montre que le meilleur pas testé sur Rosenbrock ne converge
+pas. Au-delà du seuil, une descente peut ne pas exploser et tourner sans fin.

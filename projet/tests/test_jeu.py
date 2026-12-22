@@ -63,6 +63,12 @@ def test_duels_connus():
     assert faiblesses == ["Plante"]
 
 
+def test_types_simples_sous_jeu_de_la_table():
+    # L'étude 7 lit le jeu sans doubles types dans le coin de G : il doit valoir E - Eᵀ.
+    noms, E = table_des_types()
+    assert np.array_equal(matrice_de_gain(E)[:18, :18], E - E.T)
+
+
 @pytest.mark.parametrize("regle", ["difference", "log"])
 def test_gain_antisymetrique(regle):
     G = matrice_de_gain(table_des_types()[1], regle)

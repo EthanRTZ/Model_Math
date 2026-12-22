@@ -25,7 +25,7 @@ types absents de l'équilibre : ['Normal', 'Insecte']
 === Gradient par nombres duaux : contrôle et coût ===
 écart relatif au gradient dérivé à la main : 4.7e-16
 écart relatif des différences finies centrées : 5.8e-09
-un gradient dual coûte 19 évaluations simples (pour 171 variables)
+un gradient dual coûte 21 évaluations simples (pour 171 variables)
 
 === Quatre chemins vers l'équilibre ===
 méthode                                       appels  exploitabilité  distance à p*

@@ -1,0 +1,270 @@
+TP1. CE QU'UNE MATRICE SAIT FAIRE
+=================================
+
+Énoncé de Christophe Guyeux (CC BY-NC-SA 4.0) :
+https://cours.gclab.fr/modelisation/tp1-matrice-svd/
+
+Pour chaque exercice : la question, les résultats affichés par tp1_matrice_svd.py, puis la
+réponse. Les parties « Essai personnel » vont au-delà de l'énoncé.
+
+Résultats :
+
+    forme : (600, 512) | intensités de 0.0 à 255.0 | 307200 coefficients
+    [graphique : figures/tp1_image.png]
+
+
+Exercice 1.1 : le rang de la photographie
+=========================================
+
+Question : Calculer le rang de A, et dire ce qu'il apprend sur la possibilité de résumer
+l'image par quelques lignes.
+
+Résultats :
+
+    rang : 512 | maximum possible : 512
+
+Réponse. Le rang est maximal (512). Aucune colonne n'est combinaison linéaire exacte des
+autres : on ne peut donc pas reconstruire l'image exactement à partir de moins de 512
+colonnes. La seule question utile est celle de l'approximation : combien perd-on en
+gardant moins ?
+
+
+Exercice 2.1 : où est l'information ?
+=====================================
+
+Question : Quelle fraction de l'énergie totale les 10, puis les 50 plus grandes valeurs
+singulières portent-elles ?
+
+Résultats :
+
+      1 premières : 0.7311
+     10 premières : 0.9297
+     50 premières : 0.9881
+    sigma1 / sigma2 = 3.84
+    [graphique : figures/tp1_spectre.png]
+
+Réponse. Dix couches portent 93 % de l'énergie et cinquante 98,8 %. La première, qui code
+surtout la luminosité moyenne, en porte déjà 73 %.
+
+
+Essai personnel : cette première couche est-elle « de l'information » ?
+-----------------------------------------------------------------------
+
+Si elle ne code que la luminosité moyenne, retirer la moyenne de l'image devrait faire
+chuter le score des premières couches.
+
+Résultats :
+
+    k=  1  brute 0.7311   centrée 0.3264
+    k= 10  brute 0.9297   centrée 0.8388
+    k= 50  brute 0.9881   centrée 0.9730
+
+Une fois la moyenne retirée, les dix premières couches portent nettement moins : le « 93 %
+» est en partie dû à une constante qu'un seul nombre suffirait à stocker. Un pourcentage
+d'énergie ne se compare donc qu'entre matrices traitées de la même façon.
+
+
+Exercice 3.1 : vérifier le théorème plutôt que le croire
+========================================================
+
+Question : Comparer l'erreur relative mesurée après reconstruction et celle prédite par
+les seules valeurs singulières jetées.
+
+Résultats :
+
+    k=   1  mesurée 0.5185   prédite 0.5185
+    k=   5  mesurée 0.3465   prédite 0.3465
+    k=  10  mesurée 0.2651   prédite 0.2651
+    k=  20  mesurée 0.1919   prédite 0.1919
+    k=  50  mesurée 0.1090   prédite 0.1090
+    k= 100  mesurée 0.0624   prédite 0.0624
+    k= 200  mesurée 0.0267   prédite 0.0267
+    [graphique : figures/tp1_reconstructions.png]
+
+Réponse. Les deux colonnes coïncident. Les couches sont orthogonales entre elles, donc les
+carrés de leurs normes s'additionnent (Pythagore) : l'erreur se lit dans S[k:] sans rien
+reconstruire.
+
+
+Essai personnel : est-ce vraiment la *meilleure* approximation de rang k ?
+--------------------------------------------------------------------------
+
+L'égalité ci-dessus ne le prouve pas : elle donne l'erreur de la SVD, pas celle des
+concurrentes. On met donc en face d'autres matrices de rang 20.
+
+Résultats :
+
+    SVD tronquée                       : 0.1919
+    20 colonnes régulièrement espacées : 0.2709
+    20 colonnes au hasard (meilleur/200): 0.2727
+    20 mélanges aléatoires (meilleur/200): 0.2669
+
+Aucune des 401 concurrentes ne passe sous la SVD, comme l'annonce Eckart-Young. Ce n'est
+pas une démonstration, mais c'est une tentative sérieuse de mettre le théorème en défaut.
+
+
+Le piège signalé par l'énoncé : Vt.T à la place de Vt
+-----------------------------------------------------
+
+Résultats :
+
+    mêmes formes : True
+    faux : 1.3993 | bon : 0.1919 | matrice nulle : 1.0000
+
+Le code faux ne lève aucune erreur et fait pire qu'une image noire. Seule la mesure le
+révèle. (On trouve 1,3993 là où l'énoncé annonce un peu plus de 1,4 : cette valeur dépend
+des signes arbitraires que la bibliothèque donne aux vecteurs singuliers. Celle du bon
+calcul, elle, n'en dépend pas.)
+
+
+Exercice 4.1 : jusqu'où peut-on aller, et est-ce que cela suffit ?
+==================================================================
+
+Question : À partir de quel k stocke-t-on plus que l'original ? Quel k pour passer sous 10
+%, 5 %, 1 % d'erreur ?
+
+Résultats :
+
+    seuil : k* = 276.01, donc perte dès k = 277
+    erreur < 10% dès k =  57   stockage 0.21
+    erreur < 5% dès k = 125   stockage 0.45
+    erreur < 1% dès k = 307   stockage 1.11
+
+Réponse. m*n/(m+n+1) vaut 276,01 : à k = 276 on est à l'équilibre à quelques nombres près,
+et au-delà on stocke plus que l'original. Or 1 % d'erreur exige k = 307, soit 1,11 fois
+l'original. La troncature de rang est donc un mauvais compresseur de photographies : le
+spectre décroît trop lentement.
+
+
+Essai personnel : et la stratégie de JPEG, à budget égal ?
+----------------------------------------------------------
+
+L'énoncé affirme que JPEG procède autrement (cosinus sur des blocs 8 × 8). On le vérifie
+en gardant, à budget de stockage identique, les plus grands coefficients de cosinus. Pour
+être honnête, chaque coefficient gardé compte pour deux nombres : sa valeur et sa
+position.
+
+Résultats :
+
+    base de cosinus orthonormée : True
+    stockage 0.02   SVD 0.3465   cosinus 0.2442   rapport 1.4
+    stockage 0.04   SVD 0.2651   cosinus 0.1493   rapport 1.8
+    stockage 0.09   SVD 0.1687   cosinus 0.0711   rapport 2.4
+    stockage 0.21   SVD 0.0992   cosinus 0.0367   rapport 2.7
+    stockage 0.36   SVD 0.0624   cosinus 0.0177   rapport 3.5
+    stockage 0.45   SVD 0.0499   cosinus 0.0099   rapport 5.0
+    stockage 0.72   SVD 0.0267   cosinus 0.0018   rapport 14.8
+    [graphique : figures/tp1_svd_contre_cosinus.png]
+
+À tous les budgets testés, et de plus en plus nettement quand le budget augmente, une base
+fixe et locale bat la base optimale de la SVD. Ce n'est pas contradictoire avec Eckart-
+Young : ce théorème compare des matrices de même rang, pas des représentations de même
+taille. La SVD doit stocker ses vecteurs, la base de cosinus est gratuite. L'optimalité
+d'une méthode ne vaut que pour la question posée.
+
+
+Exercice 5.1 : le rang ment, le spectre non
+===========================================
+
+Question : Le rang passe de 3 à 150 quand on ajoute un bruit. Que montre le spectre ?
+
+Résultats :
+
+    sans bruit : [178.74 166.05 138.97   0.     0.     0.  ]  rang calculé 3
+    avec bruit : [177.5  165.49 138.66  12.77  12.57  12.44]  rang calculé 150
+    rapports consécutifs : [ 1.07  1.19 10.86  1.02  1.01  1.02]
+
+Réponse. Les trois premières valeurs bougent à peine, les suivantes s'écrasent autour de
+12,5 : le rapport entre la 3e et la 4e vaut 10,9 contre 1,0 à 1,2 ailleurs. Le rang
+algébrique est binaire, donc fragile ; le spectre est continu et montre que le rang
+effectif est resté égal à 3.
+
+
+Essai personnel : pourquoi 12,5, et jusqu'à quel bruit la structure reste-t-elle visible ?
+------------------------------------------------------------------------------------------
+
+Pour un bruit pur d'écart-type s et de taille p × q, la plus grande valeur singulière est
+proche de s(√p + √q). Cela donne un seuil calculable d'avance.
+
+Résultats :
+
+    bord prédit pour 0,5 : 13.19 | mesuré 12.89
+    la 3e couche devrait se noyer vers un bruit de 5.3
+    bruit  s3      s4      s3/s4
+     0.5   138.7    12.8   10.86
+     1.0   138.9    25.6    5.44
+     2.0   141.2    51.1    2.76
+     4.0   154.0   102.2    1.51
+     5.2   167.8   132.8    1.26
+     8.0   217.6   204.0    1.07
+    12.0   305.7   302.5    1.01
+
+Le bord prédit tombe au bon endroit. Le décrochement ne disparaît pas d'un coup : il
+s'efface progressivement et devient difficile à défendre quand le bruit approche de la
+valeur prédite. Lire un rang effectif demande donc de connaître le niveau de bruit ; « il
+y a un coude » ne suffit pas.
+
+
+Exercice 6.1 : combien d'itérations faut-il vraiment ?
+======================================================
+
+Question : Faire varier le nombre d'itérations et mesurer l'écart relatif à S[0].
+
+Résultats :
+
+      1 itérations : écart relatif 3.9e-03
+      2 itérations : écart relatif 1.2e-05
+      3 itérations : écart relatif 5.3e-08
+      5 itérations : écart relatif 1.1e-12
+     10 itérations : écart relatif 1.5e-16
+     50 itérations : écart relatif 3.0e-16
+    svd complète 71.5 ms | 10 itérations 0.8 ms
+
+Réponse. Une itération donne quelques millièmes, cinq environ 1e-12, dix la précision
+machine : les suivantes ne servent à rien. Quand on ne veut que σ₁, la méthode itérative
+est la bonne ; les durées exactes dépendent de la machine.
+
+
+Essai personnel : cette rapidité est-elle une propriété de la méthode, ou de cette image ?
+------------------------------------------------------------------------------------------
+
+La théorie dit que l'erreur sur σ₁ est multipliée par (σ₂/σ₁)⁴ à chaque tour. Ici σ₂/σ₁ ≈
+0,27, donc c'est très rapide. On fabrique une matrice identique, sauf que σ₂ est collée à
+σ₁.
+
+Résultats :
+
+    facteur prédit sur la photo : 4.6e-03
+    facteur mesuré sur la photo : 4.2e-03
+    valeurs serrées,   10 itérations : 5.2e-04
+    valeurs serrées,   50 itérations : 4.8e-04
+    valeurs serrées,  500 itérations : 1.3e-04
+    valeurs serrées, 3000 itérations : 6.8e-09
+
+Avec deux valeurs singulières proches, dix itérations ne suffisent plus du tout. « Dix
+itérations suffisent » est une propriété de cette photographie, pas de l'algorithme.
+
+
+Exercice 6.2 : une couche de réseau de neurones
+===============================================
+
+Question : Une couche dense 768 × 768 : combien de paramètres, et combien en produit de
+rang 8 ?
+
+Résultats :
+
+    plein 589824 | rang 8 : 12288 | ratio 0.0208
+    rang à partir duquel la factorisation ne gagne plus rien : 384
+
+Réponse. 589 824 paramètres contre 12 288, soit environ 2 %. Même calcul qu'à l'exercice
+4.1, conclusion inverse : ici le rang 8 est très loin du seuil de 384. La méthode est
+utile parce que la correction appliquée à un modèle déjà entraîné a un rang effectif
+faible, ce qu'une photographie n'a pas.
+
+
+Bilan
+=====
+
+La SVD tronquée est optimale à rang fixé et son erreur se prédit sans reconstruire. Mais «
+optimal » ne veut pas dire « meilleur compresseur », et « rapide » dépend de l'écart entre
+les valeurs singulières. Dans les deux cas, c'est la mesure qui tranche.

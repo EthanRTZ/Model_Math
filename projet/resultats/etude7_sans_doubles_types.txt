@@ -1,0 +1,54 @@
+
+=== Les deux jeux côte à côte ===
+jeu                           | choix | hiérarchie | au hasard | joués | variété | variété/choix | unique
+avec doubles types difference |   171 |       6.7% |      1.2% |    19 |    15.7 |            9% | True
+types simples      difference |    18 |       3.5% |     10.7% |    13 |    11.7 |           65% | True
+avec doubles types log        |   171 |       9.3% |      1.2% |    27 |    17.4 |           10% | True
+types simples      log        |    18 |       5.8% |     10.9% |    11 |     9.1 |           51% | False
+
+=== Qui joue quoi, sans doubles types ===
+  Eau        16.4%
+  Dragon     10.4%
+  Plante      9.8%
+  Électrik    9.1%
+  Feu         9.0%
+  Sol         8.7%
+  Acier       7.9%
+  Fée         6.2%
+  Spectre     6.2%
+  Glace       5.8%
+  Vol         4.7%
+  Poison      4.4%
+  Ténèbres    1.5%
+
+=== Pourquoi certains types disparaissent ===
+  Normal    perd 0.040 par duel contre l'équilibre, surtout à cause de Acier (-0.040), Normal (+0.000), Eau (+0.000)
+  Combat    perd 0.087 par duel contre l'équilibre, surtout à cause de Fée (-0.093), Vol (-0.070), Spectre (-0.062)
+  Psy       perd 0.087 par duel contre l'équilibre, surtout à cause de Spectre (-0.062), Acier (-0.040), Ténèbres (-0.029)
+  Insecte   perd 0.123 par duel contre l'équilibre, surtout à cause de Feu (-0.135), Vol (-0.070), Acier (-0.040)
+  Roche     perd 0.226 par duel contre l'équilibre, surtout à cause de Eau (-0.164), Sol (-0.130), Acier (-0.119)
+règle log, exclus de tous les équilibres : Normal, Combat, Poison, Psy, Insecte, Ténèbres
+
+=== Répartition des types portés ===
+  Eau       avec doubles types   9.7% | sans  16.4%
+  Feu       avec doubles types   3.5% | sans   9.0%
+  Plante    avec doubles types   6.9% | sans   9.8%
+  Spectre   avec doubles types   3.3% | sans   6.2%
+  Fée       avec doubles types   4.7% | sans   6.2%
+  Dragon    avec doubles types   9.7% | sans  10.4%
+  Glace     avec doubles types   5.5% | sans   5.8%
+  Normal    avec doubles types   0.0% | sans   0.0%
+  Insecte   avec doubles types   0.0% | sans   0.0%
+  Acier     avec doubles types   8.7% | sans   7.9%
+  Roche     avec doubles types   1.8% | sans   0.0%
+  Poison    avec doubles types   6.3% | sans   4.4%
+  Électrik  avec doubles types  11.0% | sans   9.1%
+  Sol       avec doubles types  10.8% | sans   8.7%
+  Vol       avec doubles types   7.5% | sans   4.7%
+  Combat    avec doubles types   2.8% | sans   0.0%
+  Psy       avec doubles types   2.8% | sans   0.0%
+  Ténèbres  avec doubles types   5.0% | sans   1.5%
+
+=== Le seuil de pas reste-t-il prévisible ? ===
+prédit 2.2570 | mesuré entre 2.2552 et 2.2574
+[figure 7_sans_doubles_types.png]

@@ -9,9 +9,9 @@ Dans Pokémon, chaque attaque a un type (Feu, Eau...) et une table dit si elle e
 Après l'installation décrite dans le [README principal](../README.md) :
 
 ```
-python projet/lancer_tout.py              les six études, environ 40 s
+python projet/lancer_tout.py              les sept études, environ 40 s
 python projet/etudes/etude4_chaos.py      une seule étude
-python -m pytest projet/tests             les 28 tests, quelques secondes
+python -m pytest projet/tests             les 29 tests, quelques secondes
 ```
 
 Les nombres cités ci-dessous sont dans [`resultats/`](resultats), les images dans [`figures/`](figures). Aucun téléchargement n'est nécessaire.
@@ -112,9 +112,23 @@ La variété augmente à chaque refonte, et surtout à la première. On a aussi 
 - La plus favorable rendrait Normal insensible à Sol : la variété passe à 20,5.
 - Les pires suppriment l'avantage de Plante sur Sol ou sur Eau : elle tombe à 6,0.
 
+## Étude 7. Et si les doubles types n'existaient pas ?
+
+On garde la même table, mais chaque Pokémon n'a plus qu'un type : 18 choix au lieu de 171.
+
+![Sans doubles types](figures/7_sans_doubles_types.png)
+
+- **Il n'y a toujours pas de meilleur type.** L'équilibre mélange 13 types sur 18, Eau en tête avec 16 %.
+- **Cinq types disparaissent** : Normal, Combat, Psy, Insecte et Roche. Trois d'entre eux ne doivent leur place dans le vrai jeu qu'à un partenaire : Combat/Psy et Plante/Roche. Normal, lui, ne bat aucun type ; parmi les types encore joués, seul Acier le bat, et cela suffit à l'exclure.
+- **Ce sont les doubles types qui créent la hiérarchie.** Avec eux, elle pèse cinq fois plus que dans des duels tirés au hasard (6,7 % contre 1,2 %). Sans eux, trois fois moins (3,5 % contre 10,7 %) : la table de base est plus proche d'un pur pierre-feuille-ciseaux que le hasard ne le serait.
+
+Le piège ici était de comparer directement 6,7 % et 3,5 %. Le hasard seul donne environ 2/n de hiérarchie pour n choix, donc beaucoup plus dans un petit jeu ; chaque part doit être lue face à son propre hasard.
+
+Le seuil de pas reste prévisible : 2,2570 prédit, entre 2,2552 et 2,2574 mesuré.
+
 ## Ce qui résiste, et ce qui ne résiste pas
 
-Le choix `G = D - Dᵀ` est arbitraire. Les conclusions principales ont donc été recalculées avec une seconde règle, qui compare les logarithmes des dégâts (études 5 et 6).
+Le choix `G = D - Dᵀ` est arbitraire. Les conclusions principales ont donc été recalculées avec une seconde règle, qui compare les logarithmes des dégâts (études 5, 6 et 7).
 
 | Conclusion | Tient avec l'autre règle ? |
 |---|---|
@@ -123,6 +137,8 @@ Le choix `G = D - Dᵀ` est arbitraire. Les conclusions principales ont donc ét
 | imiter le vainqueur ne mène pas à l'équilibre | oui : la population reste battable de 0,41 à 0,53 |
 | la variété augmente à chaque refonte | oui, mais presque plus en génération 6 |
 | les pires modifications sont celles qui affaiblissent Plante | oui |
+| les doubles types créent la hiérarchie | oui : 9,3 % contre 1,2 % au hasard avec eux, 5,8 % contre 10,9 % sans eux |
+| sans doubles types, cinq types disparaissent | **en partie** : oui pour Normal, Combat, Psy et Insecte ; pas forcément pour Roche, et Poison et Ténèbres s'y ajoutent |
 | Normal et Insecte sont absents de l'équilibre | **non** : avec les logarithmes, les 18 types y figurent |
 | la Fée seule, ou l'affaiblissement de l'Acier seul, augmente la variété | **non** : elle la réduit, seule leur combinaison l'augmente |
 | le palmarès des meilleures modifications | **en partie** : trois des six premières deviennent défavorables |
